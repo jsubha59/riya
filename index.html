@@ -1,830 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-/* ==========================================
-   DOM ELEMENTS
-========================================== */
+<title>A Little Something</title>
 
-const $ = id => document.getElementById(id);
+<link rel="stylesheet" href="style.css">
+</head>
 
-const intro = $("intro");
-const stage = $("stage");
+<body>
 
-const canvas = $("art");
-const ctx = canvas.getContext("2d");
+<div class="intro-background" id="introBackground" aria-hidden="true">
+  <video id="introVideo" autoplay muted loop playsinline preload="auto">
+    <source src="intro-background.mp4" type="video/mp4">
+  </video>
+</div>
 
-const typed = $("typed");
+<main>
 
-const audio = $("audio");
+<!-- INTRO SCREEN -->
 
+<section class="intro" id="intro">
 
-/* ==========================================
-   CONFIGURATION
-========================================== */
+  <!-- <img class="intro-mountain" src="mountain.png" alt=""> -->
 
-const CONFIG = {
+  <div class="eyebrow">
+    A THOUGHT, TURNED INTO PIXELS.
+  </div>
 
-  typingSpeed: 38,
-  threshold: 8
+  <h1>
+    <span class="intro-heading-line">For the girl who finds life in</span>
+    <span class="intro-script">mountains.<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 13 C70 4, 176 3, 295 9" /></svg></span>
+  </h1>
 
-};
+  <p class="sub">
+    Just a little something from a corner of my heart.
+  </p>
 
+  <button id="begin" disabled>
+    Let's begin &rarr;
+  </button>
 
-/* ==========================================
-   STATE
-========================================== */
+  <p class="portrait-status" id="portraitStatus" role="status">Loading portrait...</p>
 
-const img = new Image();
-let hasImage = false;
-let started = false;
-let setIndex = 0;
-let typingTimer = null;
-let musicPlaying = false;
+</section>
 
 
-/* ==========================================
-   MESSAGE SEQUENCES
-========================================== */
+<!-- MAIN EXPERIENCE -->
 
-const messageSets = [
+<section id="stage">
 
-  [
+  <div class="eyebrow">
+    A THOUGHT, MADE OF PIXELS
+  </div>
 
-    "Hii Riya...", 
-    
-    "",
-    
-    "Many, many happy returns of the day! ❤️",
+  <div id="canvasWrap">
 
-    "Keep smiling, keep growing, and keep seeing the world in your own beautiful way.",
+    <canvas id="art" role="img" aria-label="RIYA letters burst and form an animated portrait"></canvas>
 
-    "I hope you never lose your true self while trying to fit into this world. You, with all that you are, are truly beautiful and admirable.",
+  </div>
 
-    "Your excitement about the smallest things, the way your eyes light up and your face glows whenever something makes you genuinely happy, the way even the smallest things can make you sad, the innocence you carry, and that inner child who is so lively, curious and outgoing in her own way — all of it is beautiful.",
+  <div class="caption">
+    MADE OF LITTLE THINGS
+  </div>
 
-    "And equally beautiful is the mature woman in you, who observes life from different perspectives and has her own way of looking at the world.",
+  <div id="message" hidden>
 
-    "I wish you good health, professional success, personal growth, genuine happiness, and the right people in life who embrace and celebrate every part of who you are.",
+    <span id="typed"></span>
 
-    "Above all, I wish you peace of mind.",
+    <span class="cursor">|</span>
 
-    "Stay curious, stay kind, stay a little childish, and most importantly, stay YOU.",
+  </div>
 
-    "And yes, stay the প্রাণবন্ত মেয়ে you are... 🙂",
+  <div class="controls">
 
-    "Take care 🙂"
+    <button id="showMessage">
+      Message
+    </button>
 
-  ],
+    <button id="next" hidden>
+      A LITTLE MORE
+    </button>
 
+    <button id="restart">
+      Restart
+    </button>
 
-  [
+    <button id="backHome">
+      Back to homepage
+    </button>
 
-    "I don't really know how to explain it.",
+    <button id="musicBtn">
+      Play music
+    </button>
 
-    "",
+  </div>
 
-    "But there are people...",
+  <div class="music-status" id="musicStatus">
+    Optional music
+  </div>
 
-    "who somehow make ordinary days",
+  <div class="footer">
+    MADE WITH A LITTLE CODE
+  </div>
 
-    "feel a little different.",
+</section>
 
-    "",
+</main>
 
-    "And you happen to be one of them."
 
-  ],
+<!-- AUDIO -->
 
+<audio id="audio" loop></audio>
 
-  [
 
-    "No grand gesture.",
+<script src="script.js"></script>
 
-    "No expectations.",
-
-    "",
-
-    "Just a little something",
-
-    "made with thought,",
-
-    "and a smile."
-
-  ]
-
-];
-
-
-/* PORTRAIT ENGINE */
-
-let particles = [];
-let canvasWidth = 0;
-let canvasHeight = 0;
-let pixelRatio = 1;
-let mobileCanvas = false;
-let frameId = null;
-let frameTimer = null;
-let renderVersion = 0;
-let rendering = false;
-let frameRequested = false;
-let formationStart = 0;
-let formationDuration = 0;
-let letterSize = 0;
-let titleSize = 0;
-let titlePoints = [];
-let isForming = false;
-let pointerX = -10000;
-let pointerY = -10000;
-let resizeTimer = null;
-let preparationId = 0;
-let preparing = false;
-
-const TITLE_HOLD = 1400;
-const BURST_DURATION = 1400;
-
-const titleLayer = document.createElement("canvas");
-const animationLayer = document.createElement("canvas");
-const animationCtx = animationLayer.getContext("2d");
-const glow = document.createElement("canvas");
-glow.width = glow.height = 32;
-const glowCtx = glow.getContext("2d");
-const glowGradient = glowCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
-glowGradient.addColorStop(0, "rgba(255,220,235,0.38)");
-glowGradient.addColorStop(1, "rgba(255,180,215,0)");
-glowCtx.fillStyle = glowGradient;
-glowCtx.fillRect(0, 0, 32, 32);
-
-function cancelScheduledFrame() {
-  if (frameId !== null) cancelAnimationFrame(frameId);
-  if (frameTimer !== null) clearTimeout(frameTimer);
-  frameId = frameTimer = null;
-  renderVersion++;
-  rendering = false;
-  frameRequested = false;
-}
-
-function yieldToBrowser() {
-  return new Promise(resolve => setTimeout(resolve, 0));
-}
-
-async function setupCanvas() {
-  if (!hasImage) return false;
-  const currentPreparation = ++preparationId;
-  preparing = true;
-  cancelScheduledFrame();
-
-  canvasWidth = $("canvasWrap").clientWidth;
-  canvasHeight = canvasWidth * img.naturalHeight / img.naturalWidth;
-  const mobile = window.innerWidth <= 600;
-  mobileCanvas = mobile;
-  pixelRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
-  canvas.width = Math.round(canvasWidth * pixelRatio);
-  canvas.height = Math.round(canvasHeight * pixelRatio);
-  canvas.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  if (mobile) {
-    animationLayer.width = canvas.width;
-    animationLayer.height = canvas.height;
-    animationCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  }
-
-  createTitlePoints();
-  ctx.fillStyle = "#050505";
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-  drawTitle(1);
-  await yieldToBrowser();
-  if (currentPreparation !== preparationId) return false;
-  const completed = await createParticles(mobile, currentPreparation);
-  if (completed) preparing = false;
-  return completed;
-}
-
-function createTitlePoints() {
-  titleSize = Math.min(canvasWidth * 0.19, 100);
-  const titleWidth = titleSize * 4.2;
-  const titleHeight = titleSize * 1.35;
-  titleLayer.width = Math.ceil(titleWidth * pixelRatio);
-  titleLayer.height = Math.ceil(titleHeight * pixelRatio);
-  const titleCtx = titleLayer.getContext("2d");
-  titleCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  titleCtx.font = `600 ${titleSize}px monospace`;
-  titleCtx.textAlign = "center";
-  titleCtx.textBaseline = "middle";
-  titleCtx.fillStyle = "#fff";
-  [..."RIYA"].forEach((letter, index) => {
-    titleCtx.fillText(letter, titleWidth / 2 + (index - 1.5) * titleSize * 0.95, titleHeight / 2);
-  });
-  titleCtx.globalCompositeOperation = "source-in";
-  const scale = Math.max(titleWidth / img.naturalWidth, titleHeight / img.naturalHeight);
-  const imageWidth = img.naturalWidth * scale;
-  const imageHeight = img.naturalHeight * scale;
-  titleCtx.drawImage(img, (titleWidth - imageWidth) / 2, (titleHeight - imageHeight) / 2, imageWidth, imageHeight);
-  titleCtx.globalCompositeOperation = "source-over";
-
-  const sample = document.createElement("canvas");
-  sample.width = sample.height = Math.ceil(titleSize * 1.35);
-  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
-  sampleCtx.font = `600 ${titleSize}px monospace`;
-  sampleCtx.textAlign = "center";
-  sampleCtx.textBaseline = "middle";
-  sampleCtx.fillStyle = "#fff";
-  titlePoints = [..."RIYA"].map((letter, index) => {
-    sampleCtx.clearRect(0, 0, sample.width, sample.height);
-    sampleCtx.fillText(letter, sample.width / 2, sample.height / 2);
-    const pixels = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
-    const points = [];
-    for (let y = 0; y < sample.height; y += 2) {
-      for (let x = 0; x < sample.width; x += 2) {
-        if (pixels[(y * sample.width + x) * 4 + 3] >= 128) {
-          points.push({
-            x: canvasWidth / 2 + (index - 1.5) * titleSize * 0.95 + x - sample.width / 2,
-            y: canvasHeight / 2 + y - sample.height / 2
-          });
-        }
-      }
-    }
-    if (points.length === 0) throw new Error(`Could not render title letter ${letter}.`);
-    return points;
-  });
-}
-
-function createLetterMatcher(columns, rows, cellWidth, cellHeight) {
-  const resolution = 4;
-  const width = columns * resolution;
-  const height = rows * resolution;
-  const sample = document.createElement("canvas");
-  sample.width = width;
-  sample.height = height;
-  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
-  sampleCtx.drawImage(img, 0, 0, width, height);
-  const image = sampleCtx.getImageData(0, 0, width, height).data;
-  const rendered = new Float32Array(width * height * 3);
-  rendered.fill(5);
-
-  const glyphCanvas = document.createElement("canvas");
-  glyphCanvas.width = glyphCanvas.height = resolution * 3;
-  const glyphCtx = glyphCanvas.getContext("2d", { willReadFrequently: true });
-  glyphCtx.scale(resolution / cellWidth, resolution / cellHeight);
-  glyphCtx.font = `600 ${letterSize}px monospace`;
-  glyphCtx.textAlign = "center";
-  glyphCtx.textBaseline = "middle";
-  glyphCtx.fillStyle = "#fff";
-  const glyphs = [..."RIYAriya"].map(letter => {
-    glyphCtx.clearRect(0, 0, cellWidth * 3, cellHeight * 3);
-    glyphCtx.fillText(letter, cellWidth * 1.5, cellHeight * 1.5);
-    const data = glyphCtx.getImageData(0, 0, resolution * 3, resolution * 3).data;
-    const points = [];
-    for (let y = 0; y < resolution * 3; y++) {
-      for (let x = 0; x < resolution * 3; x++) {
-        const alpha = data[(y * resolution * 3 + x) * 4 + 3] / 255;
-        if (alpha) points.push({ x: x - resolution, y: y - resolution, alpha });
-      }
-    }
-    return { letter, points };
-  });
-  const usedLetters = new Set();
-  let matchedCount = 0;
-
-  return (cellX, cellY, r, g, b, alpha) => {
-    // Reserve some positions for all eight letters without sacrificing the best matches.
-    const ensureVariety = matchedCount++ % 4 === 3;
-    if (ensureVariety && usedLetters.size === glyphs.length) usedLetters.clear();
-    const colors = [r, g, b];
-    let best;
-    let bestScore = Infinity;
-    for (const glyph of glyphs) {
-      if (ensureVariety && usedLetters.has(glyph.letter)) continue;
-      let score = 0;
-      for (const point of glyph.points) {
-        const x = cellX * resolution + point.x;
-        const y = cellY * resolution + point.y;
-        if (x < 0 || x >= width || y < 0 || y >= height) continue;
-        const pixel = y * width + x;
-        const imageAlpha = image[pixel * 4 + 3] / 255;
-        const coverage = point.alpha * alpha;
-        for (let channel = 0; channel < 3; channel++) {
-          const current = rendered[pixel * 3 + channel];
-          const target = image[pixel * 4 + channel] * imageAlpha + 5 * (1 - imageAlpha);
-          const change = (colors[channel] - current) * coverage;
-          score += change * (2 * (current - target) + change);
-        }
-      }
-      if (score < bestScore) {
-        bestScore = score;
-        best = glyph;
-      }
-    }
-    if (ensureVariety) usedLetters.add(best.letter);
-    for (const point of best.points) {
-      const x = cellX * resolution + point.x;
-      const y = cellY * resolution + point.y;
-      if (x < 0 || x >= width || y < 0 || y >= height) continue;
-      const pixel = (y * width + x) * 3;
-      const coverage = point.alpha * alpha;
-      for (let channel = 0; channel < 3; channel++) {
-        rendered[pixel + channel] += (colors[channel] - rendered[pixel + channel]) * coverage;
-      }
-    }
-    return best.letter;
-  };
-}
-
-async function createParticles(mobile, currentPreparation) {
-  const constrained = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
-  const budget = mobile ? 13000 : (constrained ? 11000 : 18000);
-  const spacing = Math.max(2.5, Math.sqrt(canvasWidth * canvasHeight / budget));
-  const columns = Math.max(1, Math.floor(canvasWidth / spacing));
-  const rows = Math.max(1, Math.floor(canvasHeight / spacing));
-  const cellWidth = canvasWidth / columns;
-  const cellHeight = canvasHeight / rows;
-  letterSize = Math.min(cellWidth, cellHeight) * 1.95;
-  const sample = document.createElement("canvas");
-  sample.width = columns;
-  sample.height = rows;
-  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
-  sampleCtx.drawImage(img, 0, 0, columns, rows);
-  const pixels = sampleCtx.getImageData(0, 0, columns, rows).data;
-  const matchLetter = createLetterMatcher(columns, rows, cellWidth, cellHeight);
-  const nextParticles = [];
-  let deadline = performance.now() + 8;
-
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < columns; x++) {
-      if (x % 32 === 0 && performance.now() >= deadline) {
-        await yieldToBrowser();
-        if (currentPreparation !== preparationId) return false;
-        deadline = performance.now() + 8;
-      }
-      const index = (y * columns + x) * 4;
-      const r = pixels[index];
-      const g = pixels[index + 1];
-      const b = pixels[index + 2];
-      const brightness = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-      if (brightness * 255 < CONFIG.threshold || pixels[index + 3] === 0) continue;
-
-      const targetX = (x + 0.5) * cellWidth;
-      const targetY = (y + 0.5) * cellHeight;
-      let startX = Math.random() * canvasWidth;
-      let startY = Math.random() * canvasHeight;
-      if (Math.random() < 0.72) {
-        const edge = Math.floor(Math.random() * 4);
-        const distance = 10 + Math.random() * Math.min(canvasWidth, canvasHeight) * 0.4;
-        if (edge === 0) startX = -distance;
-        if (edge === 1) startX = canvasWidth + distance;
-        if (edge === 2) startY = -distance;
-        if (edge === 3) startY = canvasHeight + distance;
-      }
-
-      const dx = targetX - startX;
-      const dy = targetY - startY;
-      const bend = (Math.random() - 0.5) * 0.3;
-      const mix = 0.14;
-      const alpha = pixels[index + 3] / 255;
-      const letter = matchLetter(x, y, r, g, b, alpha);
-      const letterIndex = "RIYA".indexOf(letter.toUpperCase());
-      const points = titlePoints[letterIndex];
-      const burstStart = points[(x * 131 + y * 17) % points.length];
-      nextParticles.push({
-        targetX, targetY, startX, startY,
-        letter,
-        burstX: burstStart.x,
-        burstY: burstStart.y,
-        controlX: (startX + targetX) * 0.5 * (1 - mix) + canvasWidth * 0.5 * mix - dy * bend,
-        controlY: (startY + targetY) * 0.5 * (1 - mix) + canvasHeight * 0.5 * mix + dx * bend,
-        delay: Math.random() * 3200,
-        duration: 3200 + Math.random() * 2200,
-        size: Math.min(cellWidth, cellHeight) * (0.76 + brightness * 0.25) * (0.94 + Math.random() * 0.12),
-        color: `rgba(${r},${g},${b},${alpha.toFixed(3)})`,
-        glow: brightness > 0.52 && (x + y * columns) % 12 === 0,
-        offsetX: 0,
-        offsetY: 0
-      });
-    }
-  }
-  particles = nextParticles;
-  formationDuration = particles.reduce(
-    (latest, particle) => Math.max(latest, particle.delay + particle.duration),
-    0
-  );
-  return true;
-}
-
-function scheduleFrame() {
-  if (rendering) {
-    frameRequested = true;
-    return;
-  }
-  if (frameId === null && frameTimer === null && started && hasImage && !preparing) {
-    if (mobileCanvas) {
-      frameTimer = setTimeout(() => {
-        frameTimer = null;
-        frameId = requestAnimationFrame(drawParticles);
-      }, 30);
-    } else {
-      frameId = requestAnimationFrame(drawParticles);
-    }
-  }
-}
-
-function startParticleAnimation() {
-  cancelScheduledFrame();
-  isForming = true;
-  document.body.classList.remove("portrait-complete");
-  formationStart = performance.now() - 350;
-  pointerX = pointerY = -10000;
-  scheduleFrame();
-}
-
-function drawTitle(opacity, target = ctx) {
-  target.save();
-  target.globalAlpha = opacity;
-  const titleWidth = titleSize * 4.2;
-  const titleHeight = titleSize * 1.35;
-  target.drawImage(titleLayer, (canvasWidth - titleWidth) / 2, (canvasHeight - titleHeight) / 2, titleWidth, titleHeight);
-  target.restore();
-}
-
-async function drawBurst(progress, target, mobile, version) {
-  const opacity = Math.min(1, progress * 6);
-  drawTitle(1 - opacity, target);
-  target.font = `600 ${letterSize}px monospace`;
-  target.textAlign = "center";
-  target.textBaseline = "middle";
-  target.globalAlpha = opacity;
-  const eased = 1 - Math.pow(1 - progress, 3);
-  const curve = Math.sin(progress * Math.PI) * 0.08;
-  let deadline = performance.now() + 8;
-  let count = 0;
-  for (const p of particles) {
-    if (mobile && ++count % 32 === 0 && performance.now() >= deadline) {
-      await yieldToBrowser();
-      if (version !== renderVersion) return false;
-      deadline = performance.now() + 8;
-    }
-    const dx = p.startX - p.burstX;
-    const dy = p.startY - p.burstY;
-    target.fillStyle = p.color;
-    target.fillText(p.letter, p.burstX + dx * eased - dy * curve, p.burstY + dy * eased + dx * curve);
-  }
-  target.globalAlpha = 1;
-  return true;
-}
-
-function finishFrame(target, version, needsAnotherFrame) {
-  if (version !== renderVersion) return;
-  if (target === animationCtx) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(animationLayer, 0, 0);
-    ctx.restore();
-  }
-  rendering = false;
-  const requested = frameRequested;
-  frameRequested = false;
-  if (needsAnotherFrame || requested) scheduleFrame();
-}
-
-async function drawParticles(timestamp) {
-  frameId = null;
-  const version = renderVersion;
-  rendering = true;
-  const mobile = mobileCanvas;
-  // Complete mobile frames offscreen while yielding to input between batches.
-  const target = mobile ? animationCtx : ctx;
-  const animationElapsed = timestamp - formationStart;
-  if (isForming && animationElapsed < TITLE_HOLD + BURST_DURATION) {
-    target.fillStyle = "#050505";
-    target.fillRect(0, 0, canvasWidth, canvasHeight);
-    if (animationElapsed < TITLE_HOLD) {
-      drawTitle(Math.min(1, Math.max(0, animationElapsed / 350)), target);
-    } else {
-      if (!await drawBurst((animationElapsed - TITLE_HOLD) / BURST_DURATION, target, mobile, version)) return;
-    }
-    finishFrame(target, version, true);
-    return;
-  }
-
-  const elapsed = animationElapsed - TITLE_HOLD - BURST_DURATION;
-  const complete = isForming && elapsed >= formationDuration;
-  const forming = isForming && !complete;
-
-  target.fillStyle = "#050505";
-  target.fillRect(0, 0, canvasWidth, canvasHeight);
-
-  let moving = false;
-  const radius = Math.min(65, canvasWidth * 0.16);
-  target.font = `600 ${letterSize}px monospace`;
-  target.textAlign = "center";
-  target.textBaseline = "middle";
-
-  let deadline = performance.now() + 8;
-  let count = 0;
-  for (const p of particles) {
-    if (mobile && ++count % 32 === 0 && performance.now() >= deadline) {
-      await yieldToBrowser();
-      if (version !== renderVersion) return;
-      deadline = performance.now() + 8;
-    }
-    const raw = forming ? (elapsed - p.delay) / p.duration : 1;
-    const t = Math.max(0, Math.min(1, raw));
-    const progress = t * t * (3 - 2 * t);
-    const inverse = 1 - progress;
-    let x = inverse * inverse * p.startX + 2 * inverse * progress * p.controlX + progress * progress * p.targetX;
-    let y = inverse * inverse * p.startY + 2 * inverse * progress * p.controlY + progress * progress * p.targetY;
-
-    let desiredX = 0;
-    let desiredY = 0;
-    if (t >= 1) {
-      const dx = p.targetX - pointerX;
-      const dy = p.targetY - pointerY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      if (distance > 0 && distance < radius) {
-        const force = (1 - distance / radius) * 12;
-        desiredX = dx / distance * force;
-        desiredY = dy / distance * force;
-      }
-    }
-    p.offsetX += (desiredX - p.offsetX) * 0.18;
-    p.offsetY += (desiredY - p.offsetY) * 0.18;
-    if (Math.abs(desiredX - p.offsetX) > 0.03 || Math.abs(desiredY - p.offsetY) > 0.03) moving = true;
-    x += p.offsetX;
-    y += p.offsetY;
-
-    if (p.glow) {
-      const glowSize = p.size * (t < 1 ? 4 : 3);
-      target.globalAlpha = 0.5;
-      target.drawImage(glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize);
-    }
-    target.fillStyle = p.color;
-    if (t < 1 && p.glow) {
-      const previous = Math.max(0, t - 0.025);
-      const previousProgress = previous * previous * (3 - 2 * previous);
-      const back = 1 - previousProgress;
-      const trailX = back * back * p.startX + 2 * back * previousProgress * p.controlX + previousProgress * previousProgress * p.targetX;
-      const trailY = back * back * p.startY + 2 * back * previousProgress * p.controlY + previousProgress * previousProgress * p.targetY;
-      target.globalAlpha = 0.18;
-      target.beginPath();
-      target.moveTo(trailX, trailY);
-      target.lineTo(x, y);
-      target.lineWidth = Math.max(0.5, p.size * 0.25);
-      target.strokeStyle = p.color;
-      target.stroke();
-    }
-    target.globalAlpha = 1;
-    target.fillText(p.letter, x, y);
-  }
-
-  target.globalAlpha = 1;
-  if (complete) {
-    isForming = false;
-    document.body.classList.add("portrait-complete");
-  }
-  finishFrame(target, version, isForming || moving);
-}
-
-img.onload = () => {
-  hasImage = true;
-  $("portraitStatus").textContent = "";
-  $("begin").disabled = false;
-};
-img.onerror = () => {
-  if (img.datasetFallback !== "png") {
-    img.datasetFallback = "png";
-    img.src = "./portrait.png";
-  } else {
-    $("portraitStatus").textContent = "Could not load the portrait. Add portrait.jpg or portrait.png beside this page.";
-    console.error("Could not load portrait.jpg or portrait.png.");
-  }
-};
-img.src = "./portrait.jpg";
-
-canvas.addEventListener("pointermove", e => {
-  const rect = canvas.getBoundingClientRect();
-  pointerX = (e.clientX - rect.left) / rect.width * canvasWidth;
-  pointerY = (e.clientY - rect.top) / rect.height * canvasHeight;
-  scheduleFrame();
-});
-
-canvas.addEventListener("pointerleave", () => {
-  pointerX = pointerY = -10000;
-  scheduleFrame();
-});
-
-/* ==========================================
-   TYPING ANIMATION
-========================================== */
-
-function typeSet(index) {
-
-  clearTimeout(typingTimer);
-
-  typed.textContent = "";
-
-  const lines = messageSets[index];
-
-  let lineIndex = 0;
-  let charIndex = 0;
-
-
-  function typeNext() {
-
-    if (lineIndex >= lines.length) {
-      return;
-    }
-
-    const currentLine = lines[lineIndex];
-
-
-    if (charIndex < currentLine.length) {
-
-      typed.textContent +=
-        currentLine.charAt(charIndex);
-
-      charIndex++;
-
-      typingTimer = setTimeout(
-        typeNext,
-        CONFIG.typingSpeed
-      );
-
-
-    } else {
-
-      typed.textContent += "\n";
-
-      lineIndex++;
-      charIndex = 0;
-
-      typingTimer = setTimeout(
-        typeNext,
-        currentLine === "" ? 180 : 420
-      );
-
-    }
-
-    const cursorBottom = document.querySelector("#message .cursor").getBoundingClientRect().bottom;
-    const viewportBottom = window.innerHeight - 24;
-    if (cursorBottom > viewportBottom) {
-      window.scrollBy(0, cursorBottom - viewportBottom);
-    }
-
-  }
-
-  typeNext();
-
-}
-
-
-/* ==========================================
-   BEGIN EXPERIENCE
-========================================== */
-
-$("begin").addEventListener("click", async () => {
-
-  started = true;
-
-  $("introVideo").pause();
-  $("introBackground").hidden = true;
-  intro.classList.add("hidden");
-
-  stage.style.display = "flex";
-
-  if (await setupCanvas()) startParticleAnimation();
-
-});
-
-
-/* ==========================================
-   START MESSAGE
-========================================== */
-
-$("showMessage").addEventListener("click", () => {
-  $("showMessage").hidden = true;
-  $("message").hidden = false;
-  $("next").hidden = false;
-  typeSet(setIndex);
-});
-
-
-/* ==========================================
-   NEXT MESSAGE
-========================================== */
-
-$("next").addEventListener("click", () => {
-
-  setIndex++;
-
-  if (setIndex >= messageSets.length) {
-    setIndex = 0;
-  }
-
-  typeSet(setIndex);
-
-  $("next").textContent =
-    setIndex === messageSets.length - 1
-      ? "READ AGAIN"
-      : "A LITTLE MORE";
-
-});
-
-
-/* ==========================================
-   RESTART
-========================================== */
-
-$("restart").addEventListener("click", async () => {
-
-  setIndex = 0;
-
-  clearTimeout(typingTimer);
-
-  typed.textContent = "";
-
-  $("message").hidden = true;
-  $("showMessage").hidden = false;
-  $("next").hidden = true;
-  $("next").textContent = "A LITTLE MORE";
-
-  if (await setupCanvas()) startParticleAnimation();
-
-});
-
-$("backHome").addEventListener("click", () => {
-  window.location.reload();
-});
-
-
-/* ==========================================
-   MUSIC
-========================================== */
-
-$("musicBtn").addEventListener("click", () => {
-
-  if (!musicPlaying) {
-
-    audio.play()
-
-      .then(() => {
-
-        musicPlaying = true;
-
-        $("musicBtn").textContent =
-          "Pause music";
-
-        $("musicStatus").textContent =
-          "Now playing";
-
-      })
-
-      .catch(() => {
-
-        alert(
-          "Add music.mp3 to your project folder."
-        );
-
-      });
-
-  } else {
-
-    audio.pause();
-
-    musicPlaying = false;
-
-    $("musicBtn").textContent =
-      "Play music";
-
-    $("musicStatus").textContent =
-      "Music paused";
-
-  }
-
-});
-
-
-/* ==========================================
-   LOAD MUSIC
-========================================== */
-
-audio.src = "./music.mp3";
-
-
-/* ==========================================
-   RESIZE
-========================================== */
-
-window.addEventListener("resize", () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(async () => {
-    if (!started || !hasImage) return;
-    const elapsed = performance.now() - formationStart;
-    const wasForming = isForming;
-    const wasPreparing = preparing;
-    if (!await setupCanvas()) return;
-    if (wasPreparing) {
-      startParticleAnimation();
-      return;
-    }
-    isForming = wasForming;
-    formationStart = performance.now() - elapsed;
-    scheduleFrame();
-  }, 150);
-});
-
+</body>
+</html>
