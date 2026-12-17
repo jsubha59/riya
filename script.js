@@ -119,13 +119,30 @@ let particles = [];
 let canvasWidth = 0;
 let canvasHeight = 0;
 let pixelRatio = 1;
+let mobileCanvas = false;
 let frameId = null;
+let frameTimer = null;
+let renderVersion = 0;
+let rendering = false;
+let frameRequested = false;
 let formationStart = 0;
+let formationDuration = 0;
+let letterSize = 0;
+let titleSize = 0;
+let titlePoints = [];
 let isForming = false;
 let pointerX = -10000;
 let pointerY = -10000;
 let resizeTimer = null;
+let preparationId = 0;
+let preparing = false;
 
+const TITLE_HOLD = 1400;
+const BURST_DURATION = 1400;
+
+const titleLayer = document.createElement("canvas");
+const animationLayer = document.createElement("canvas");
+const animationCtx = animationLayer.getContext("2d");
 const glow = document.createElement("canvas");
 glow.width = glow.height = 32;
 const glowCtx = glow.getContext("2d");
@@ -135,39 +152,207 @@ glowGradient.addColorStop(1, "rgba(255,180,215,0)");
 glowCtx.fillStyle = glowGradient;
 glowCtx.fillRect(0, 0, 32, 32);
 
-function setupCanvas() {
-  if (!hasImage) return;
+function cancelScheduledFrame() {
+  if (frameId !== null) cancelAnimationFrame(frameId);
+  if (frameTimer !== null) clearTimeout(frameTimer);
+  frameId = frameTimer = null;
+  renderVersion++;
+  rendering = false;
+  frameRequested = false;
+}
+
+function yieldToBrowser() {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+async function setupCanvas() {
+  if (!hasImage) return false;
+  const currentPreparation = ++preparationId;
+  preparing = true;
+  cancelScheduledFrame();
 
   canvasWidth = $("canvasWrap").clientWidth;
   canvasHeight = canvasWidth * img.naturalHeight / img.naturalWidth;
   const mobile = window.innerWidth <= 600;
+  mobileCanvas = mobile;
   pixelRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
   canvas.width = Math.round(canvasWidth * pixelRatio);
   canvas.height = Math.round(canvasHeight * pixelRatio);
   canvas.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  if (mobile) {
+    animationLayer.width = canvas.width;
+    animationLayer.height = canvas.height;
+    animationCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  }
 
-  createParticles(mobile);
+  createTitlePoints();
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  drawTitle(1);
+  await yieldToBrowser();
+  if (currentPreparation !== preparationId) return false;
+  const completed = await createParticles(mobile, currentPreparation);
+  if (completed) preparing = false;
+  return completed;
 }
 
-function createParticles(mobile) {
+function createTitlePoints() {
+  titleSize = Math.min(canvasWidth * 0.19, 100);
+  const titleWidth = titleSize * 4.2;
+  const titleHeight = titleSize * 1.35;
+  titleLayer.width = Math.ceil(titleWidth * pixelRatio);
+  titleLayer.height = Math.ceil(titleHeight * pixelRatio);
+  const titleCtx = titleLayer.getContext("2d");
+  titleCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  titleCtx.font = `600 ${titleSize}px monospace`;
+  titleCtx.textAlign = "center";
+  titleCtx.textBaseline = "middle";
+  titleCtx.fillStyle = "#fff";
+  [..."RIYA"].forEach((letter, index) => {
+    titleCtx.fillText(letter, titleWidth / 2 + (index - 1.5) * titleSize * 0.95, titleHeight / 2);
+  });
+  titleCtx.globalCompositeOperation = "source-in";
+  const scale = Math.max(titleWidth / img.naturalWidth, titleHeight / img.naturalHeight);
+  const imageWidth = img.naturalWidth * scale;
+  const imageHeight = img.naturalHeight * scale;
+  titleCtx.drawImage(img, (titleWidth - imageWidth) / 2, (titleHeight - imageHeight) / 2, imageWidth, imageHeight);
+  titleCtx.globalCompositeOperation = "source-over";
+
+  const sample = document.createElement("canvas");
+  sample.width = sample.height = Math.ceil(titleSize * 1.35);
+  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+  sampleCtx.font = `600 ${titleSize}px monospace`;
+  sampleCtx.textAlign = "center";
+  sampleCtx.textBaseline = "middle";
+  sampleCtx.fillStyle = "#fff";
+  titlePoints = [..."RIYA"].map((letter, index) => {
+    sampleCtx.clearRect(0, 0, sample.width, sample.height);
+    sampleCtx.fillText(letter, sample.width / 2, sample.height / 2);
+    const pixels = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
+    const points = [];
+    for (let y = 0; y < sample.height; y += 2) {
+      for (let x = 0; x < sample.width; x += 2) {
+        if (pixels[(y * sample.width + x) * 4 + 3] >= 128) {
+          points.push({
+            x: canvasWidth / 2 + (index - 1.5) * titleSize * 0.95 + x - sample.width / 2,
+            y: canvasHeight / 2 + y - sample.height / 2
+          });
+        }
+      }
+    }
+    if (points.length === 0) throw new Error(`Could not render title letter ${letter}.`);
+    return points;
+  });
+}
+
+function createLetterMatcher(columns, rows, cellWidth, cellHeight) {
+  const resolution = 4;
+  const width = columns * resolution;
+  const height = rows * resolution;
+  const sample = document.createElement("canvas");
+  sample.width = width;
+  sample.height = height;
+  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+  sampleCtx.drawImage(img, 0, 0, width, height);
+  const image = sampleCtx.getImageData(0, 0, width, height).data;
+  const rendered = new Float32Array(width * height * 3);
+  rendered.fill(5);
+
+  const glyphCanvas = document.createElement("canvas");
+  glyphCanvas.width = glyphCanvas.height = resolution * 3;
+  const glyphCtx = glyphCanvas.getContext("2d", { willReadFrequently: true });
+  glyphCtx.scale(resolution / cellWidth, resolution / cellHeight);
+  glyphCtx.font = `600 ${letterSize}px monospace`;
+  glyphCtx.textAlign = "center";
+  glyphCtx.textBaseline = "middle";
+  glyphCtx.fillStyle = "#fff";
+  const glyphs = [..."RIYAriya"].map(letter => {
+    glyphCtx.clearRect(0, 0, cellWidth * 3, cellHeight * 3);
+    glyphCtx.fillText(letter, cellWidth * 1.5, cellHeight * 1.5);
+    const data = glyphCtx.getImageData(0, 0, resolution * 3, resolution * 3).data;
+    const points = [];
+    for (let y = 0; y < resolution * 3; y++) {
+      for (let x = 0; x < resolution * 3; x++) {
+        const alpha = data[(y * resolution * 3 + x) * 4 + 3] / 255;
+        if (alpha) points.push({ x: x - resolution, y: y - resolution, alpha });
+      }
+    }
+    return { letter, points };
+  });
+  const usedLetters = new Set();
+  let matchedCount = 0;
+
+  return (cellX, cellY, r, g, b, alpha) => {
+    // Reserve some positions for all eight letters without sacrificing the best matches.
+    const ensureVariety = matchedCount++ % 4 === 3;
+    if (ensureVariety && usedLetters.size === glyphs.length) usedLetters.clear();
+    const colors = [r, g, b];
+    let best;
+    let bestScore = Infinity;
+    for (const glyph of glyphs) {
+      if (ensureVariety && usedLetters.has(glyph.letter)) continue;
+      let score = 0;
+      for (const point of glyph.points) {
+        const x = cellX * resolution + point.x;
+        const y = cellY * resolution + point.y;
+        if (x < 0 || x >= width || y < 0 || y >= height) continue;
+        const pixel = y * width + x;
+        const imageAlpha = image[pixel * 4 + 3] / 255;
+        const coverage = point.alpha * alpha;
+        for (let channel = 0; channel < 3; channel++) {
+          const current = rendered[pixel * 3 + channel];
+          const target = image[pixel * 4 + channel] * imageAlpha + 5 * (1 - imageAlpha);
+          const change = (colors[channel] - current) * coverage;
+          score += change * (2 * (current - target) + change);
+        }
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = glyph;
+      }
+    }
+    if (ensureVariety) usedLetters.add(best.letter);
+    for (const point of best.points) {
+      const x = cellX * resolution + point.x;
+      const y = cellY * resolution + point.y;
+      if (x < 0 || x >= width || y < 0 || y >= height) continue;
+      const pixel = (y * width + x) * 3;
+      const coverage = point.alpha * alpha;
+      for (let channel = 0; channel < 3; channel++) {
+        rendered[pixel + channel] += (colors[channel] - rendered[pixel + channel]) * coverage;
+      }
+    }
+    return best.letter;
+  };
+}
+
+async function createParticles(mobile, currentPreparation) {
   const constrained = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
-  const budget = mobile ? (constrained ? 4500 : 6500) : (constrained ? 11000 : 18000);
+  const budget = mobile ? 13000 : (constrained ? 11000 : 18000);
   const spacing = Math.max(2.5, Math.sqrt(canvasWidth * canvasHeight / budget));
   const columns = Math.max(1, Math.floor(canvasWidth / spacing));
   const rows = Math.max(1, Math.floor(canvasHeight / spacing));
   const cellWidth = canvasWidth / columns;
   const cellHeight = canvasHeight / rows;
+  letterSize = Math.min(cellWidth, cellHeight) * 1.95;
   const sample = document.createElement("canvas");
   sample.width = columns;
   sample.height = rows;
   const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
   sampleCtx.drawImage(img, 0, 0, columns, rows);
   const pixels = sampleCtx.getImageData(0, 0, columns, rows).data;
-  particles = [];
+  const matchLetter = createLetterMatcher(columns, rows, cellWidth, cellHeight);
+  const nextParticles = [];
+  let deadline = performance.now() + 8;
 
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
+      if (x % 32 === 0 && performance.now() >= deadline) {
+        await yieldToBrowser();
+        if (currentPreparation !== preparationId) return false;
+        deadline = performance.now() + 8;
+      }
       const index = (y * columns + x) * 4;
       const r = pixels[index];
       const g = pixels[index + 1];
@@ -192,55 +377,154 @@ function createParticles(mobile) {
       const dy = targetY - startY;
       const bend = (Math.random() - 0.5) * 0.3;
       const mix = 0.14;
-      const alpha = (0.45 + Math.sqrt(brightness) * 0.55) * pixels[index + 3] / 255;
-      particles.push({
+      const alpha = pixels[index + 3] / 255;
+      const letter = matchLetter(x, y, r, g, b, alpha);
+      const letterIndex = "RIYA".indexOf(letter.toUpperCase());
+      const points = titlePoints[letterIndex];
+      const burstStart = points[(x * 131 + y * 17) % points.length];
+      nextParticles.push({
         targetX, targetY, startX, startY,
+        letter,
+        burstX: burstStart.x,
+        burstY: burstStart.y,
         controlX: (startX + targetX) * 0.5 * (1 - mix) + canvasWidth * 0.5 * mix - dy * bend,
         controlY: (startY + targetY) * 0.5 * (1 - mix) + canvasHeight * 0.5 * mix + dx * bend,
         delay: Math.random() * 3200,
         duration: 3200 + Math.random() * 2200,
         size: Math.min(cellWidth, cellHeight) * (0.76 + brightness * 0.25) * (0.94 + Math.random() * 0.12),
-        color: `rgba(${Math.round(r * 0.94 + 255 * 0.06)},${Math.round(g * 0.94 + 220 * 0.06)},${Math.round(b * 0.94 + 235 * 0.06)},${alpha.toFixed(3)})`,
+        color: `rgba(${r},${g},${b},${alpha.toFixed(3)})`,
         glow: brightness > 0.52 && (x + y * columns) % 12 === 0,
         offsetX: 0,
         offsetY: 0
       });
     }
   }
+  particles = nextParticles;
+  formationDuration = particles.reduce(
+    (latest, particle) => Math.max(latest, particle.delay + particle.duration),
+    0
+  );
+  return true;
 }
 
 function scheduleFrame() {
-  if (frameId === null && started && hasImage) {
-    frameId = requestAnimationFrame(drawParticles);
+  if (rendering) {
+    frameRequested = true;
+    return;
+  }
+  if (frameId === null && frameTimer === null && started && hasImage && !preparing) {
+    if (mobileCanvas) {
+      frameTimer = setTimeout(() => {
+        frameTimer = null;
+        frameId = requestAnimationFrame(drawParticles);
+      }, 30);
+    } else {
+      frameId = requestAnimationFrame(drawParticles);
+    }
   }
 }
 
 function startParticleAnimation() {
-  if (frameId !== null) cancelAnimationFrame(frameId);
-  frameId = null;
+  cancelScheduledFrame();
   isForming = true;
-  formationStart = performance.now();
+  document.body.classList.remove("portrait-complete");
+  formationStart = performance.now() - 350;
   pointerX = pointerY = -10000;
-  ctx.fillStyle = "#050505";
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   scheduleFrame();
 }
 
-function drawParticles(timestamp) {
-  frameId = null;
-  ctx.fillStyle = "#050505";
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+function drawTitle(opacity, target = ctx) {
+  target.save();
+  target.globalAlpha = opacity;
+  const titleWidth = titleSize * 4.2;
+  const titleHeight = titleSize * 1.35;
+  target.drawImage(titleLayer, (canvasWidth - titleWidth) / 2, (canvasHeight - titleHeight) / 2, titleWidth, titleHeight);
+  target.restore();
+}
 
-  const elapsed = timestamp - formationStart;
-  let forming = false;
+async function drawBurst(progress, target, mobile, version) {
+  const opacity = Math.min(1, progress * 6);
+  drawTitle(1 - opacity, target);
+  target.font = `600 ${letterSize}px monospace`;
+  target.textAlign = "center";
+  target.textBaseline = "middle";
+  target.globalAlpha = opacity;
+  const eased = 1 - Math.pow(1 - progress, 3);
+  const curve = Math.sin(progress * Math.PI) * 0.08;
+  let deadline = performance.now() + 8;
+  let count = 0;
+  for (const p of particles) {
+    if (mobile && ++count % 32 === 0 && performance.now() >= deadline) {
+      await yieldToBrowser();
+      if (version !== renderVersion) return false;
+      deadline = performance.now() + 8;
+    }
+    const dx = p.startX - p.burstX;
+    const dy = p.startY - p.burstY;
+    target.fillStyle = p.color;
+    target.fillText(p.letter, p.burstX + dx * eased - dy * curve, p.burstY + dy * eased + dx * curve);
+  }
+  target.globalAlpha = 1;
+  return true;
+}
+
+function finishFrame(target, version, needsAnotherFrame) {
+  if (version !== renderVersion) return;
+  if (target === animationCtx) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(animationLayer, 0, 0);
+    ctx.restore();
+  }
+  rendering = false;
+  const requested = frameRequested;
+  frameRequested = false;
+  if (needsAnotherFrame || requested) scheduleFrame();
+}
+
+async function drawParticles(timestamp) {
+  frameId = null;
+  const version = renderVersion;
+  rendering = true;
+  const mobile = mobileCanvas;
+  // Complete mobile frames offscreen while yielding to input between batches.
+  const target = mobile ? animationCtx : ctx;
+  const animationElapsed = timestamp - formationStart;
+  if (isForming && animationElapsed < TITLE_HOLD + BURST_DURATION) {
+    target.fillStyle = "#050505";
+    target.fillRect(0, 0, canvasWidth, canvasHeight);
+    if (animationElapsed < TITLE_HOLD) {
+      drawTitle(Math.min(1, Math.max(0, animationElapsed / 350)), target);
+    } else {
+      if (!await drawBurst((animationElapsed - TITLE_HOLD) / BURST_DURATION, target, mobile, version)) return;
+    }
+    finishFrame(target, version, true);
+    return;
+  }
+
+  const elapsed = animationElapsed - TITLE_HOLD - BURST_DURATION;
+  const complete = isForming && elapsed >= formationDuration;
+  const forming = isForming && !complete;
+
+  target.fillStyle = "#050505";
+  target.fillRect(0, 0, canvasWidth, canvasHeight);
+
   let moving = false;
   const radius = Math.min(65, canvasWidth * 0.16);
+  target.font = `600 ${letterSize}px monospace`;
+  target.textAlign = "center";
+  target.textBaseline = "middle";
 
+  let deadline = performance.now() + 8;
+  let count = 0;
   for (const p of particles) {
-    const raw = isForming ? (elapsed - p.delay) / p.duration : 1;
-    if (raw < 1) forming = true;
-    if (raw <= 0) continue;
-    const t = Math.min(1, raw);
+    if (mobile && ++count % 32 === 0 && performance.now() >= deadline) {
+      await yieldToBrowser();
+      if (version !== renderVersion) return;
+      deadline = performance.now() + 8;
+    }
+    const raw = forming ? (elapsed - p.delay) / p.duration : 1;
+    const t = Math.max(0, Math.min(1, raw));
     const progress = t * t * (3 - 2 * t);
     const inverse = 1 - progress;
     let x = inverse * inverse * p.startX + 2 * inverse * progress * p.controlX + progress * progress * p.targetX;
@@ -264,34 +548,36 @@ function drawParticles(timestamp) {
     x += p.offsetX;
     y += p.offsetY;
 
-    const fade = Math.min(1, (elapsed - p.delay) / 180);
     if (p.glow) {
       const glowSize = p.size * (t < 1 ? 4 : 3);
-      ctx.globalAlpha = fade * 0.5;
-      ctx.drawImage(glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize);
+      target.globalAlpha = 0.5;
+      target.drawImage(glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize);
     }
-    ctx.fillStyle = p.color;
+    target.fillStyle = p.color;
     if (t < 1 && p.glow) {
       const previous = Math.max(0, t - 0.025);
       const previousProgress = previous * previous * (3 - 2 * previous);
       const back = 1 - previousProgress;
       const trailX = back * back * p.startX + 2 * back * previousProgress * p.controlX + previousProgress * previousProgress * p.targetX;
       const trailY = back * back * p.startY + 2 * back * previousProgress * p.controlY + previousProgress * previousProgress * p.targetY;
-      ctx.globalAlpha = fade * 0.18;
-      ctx.beginPath();
-      ctx.moveTo(trailX, trailY);
-      ctx.lineTo(x, y);
-      ctx.lineWidth = Math.max(0.5, p.size * 0.25);
-      ctx.strokeStyle = p.color;
-      ctx.stroke();
+      target.globalAlpha = 0.18;
+      target.beginPath();
+      target.moveTo(trailX, trailY);
+      target.lineTo(x, y);
+      target.lineWidth = Math.max(0.5, p.size * 0.25);
+      target.strokeStyle = p.color;
+      target.stroke();
     }
-    ctx.globalAlpha = fade;
-    ctx.fillRect(x - p.size / 2, y - p.size / 2, p.size, p.size);
+    target.globalAlpha = 1;
+    target.fillText(p.letter, x, y);
   }
 
-  ctx.globalAlpha = 1;
-  isForming = forming;
-  if (forming || moving) scheduleFrame();
+  target.globalAlpha = 1;
+  if (complete) {
+    isForming = false;
+    document.body.classList.add("portrait-complete");
+  }
+  finishFrame(target, version, isForming || moving);
 }
 
 img.onload = () => {
@@ -391,7 +677,7 @@ function typeSet(index) {
    BEGIN EXPERIENCE
 ========================================== */
 
-$("begin").addEventListener("click", () => {
+$("begin").addEventListener("click", async () => {
 
   started = true;
 
@@ -401,9 +687,7 @@ $("begin").addEventListener("click", () => {
 
   stage.style.display = "flex";
 
-  setupCanvas();
-
-  startParticleAnimation();
+  if (await setupCanvas()) startParticleAnimation();
 
 });
 
@@ -446,7 +730,7 @@ $("next").addEventListener("click", () => {
    RESTART
 ========================================== */
 
-$("restart").addEventListener("click", () => {
+$("restart").addEventListener("click", async () => {
 
   setIndex = 0;
 
@@ -459,9 +743,7 @@ $("restart").addEventListener("click", () => {
   $("next").hidden = true;
   $("next").textContent = "A LITTLE MORE";
 
-  setupCanvas();
-
-  startParticleAnimation();
+  if (await setupCanvas()) startParticleAnimation();
 
 });
 
@@ -530,13 +812,16 @@ audio.src = "./music.mp3";
 
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
+  resizeTimer = setTimeout(async () => {
     if (!started || !hasImage) return;
     const elapsed = performance.now() - formationStart;
     const wasForming = isForming;
-    if (frameId !== null) cancelAnimationFrame(frameId);
-    frameId = null;
-    setupCanvas();
+    const wasPreparing = preparing;
+    if (!await setupCanvas()) return;
+    if (wasPreparing) {
+      startParticleAnimation();
+      return;
+    }
     isForming = wasForming;
     formationStart = performance.now() - elapsed;
     scheduleFrame();
