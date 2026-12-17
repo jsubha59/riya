@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>A Little Something</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="intro-background" id="introBackground" aria-hidden="true">
+  <video id="introVideo" autoplay muted loop playsinline preload="auto">
+    <source src="intro-background.mp4" type="video/mp4">
+  </video>
+</div>
+
+<main>
+
+<!-- INTRO SCREEN -->
+
+<section class="intro" id="intro">
+
+  <!-- <img class="intro-mountain" src="mountain.png" alt=""> -->
+
+  <div class="eyebrow">
+    A THOUGHT, TURNED INTO PIXELS.
+  </div>
+
+  <h1>
+    <span class="intro-heading-line">For the girl who finds life in</span>
+    <span class="intro-script">mountains.<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 13 C70 4, 176 3, 295 9" /></svg></span>
+  </h1>
+
+  <p class="sub">
+    Just a little something from a corner of my heart.
+  </p>
+
+  <button id="begin" disabled>
+    Let's begin &rarr;
+  </button>
+
+  <p class="portrait-status" id="portraitStatus" role="status">Loading portrait...</p>
+
+</section>
+
+
+<!-- MAIN EXPERIENCE -->
+
+<section id="stage">
+
+  <div class="eyebrow">
+    A THOUGHT, MADE OF PIXELS
+  </div>
+
+  <div id="canvasWrap">
+
+    <canvas id="art" role="img" aria-label="Animated portrait made of particles"></canvas>
+
+  </div>
+
+  <div class="caption">
+    MADE OF LITTLE THINGS
+  </div>
+
+  <div id="message" hidden>
+
+    <span id="typed"></span>
+
+    <span class="cursor">|</span>
+
+  </div>
+
+  <div class="controls">
+
+    <button id="showMessage">
+      Message
+    </button>
+
+    <button id="next" hidden>
+      A LITTLE MORE
+    </button>
+
+    <button id="restart">
+      Restart
+    </button>
+
+    <button id="backHome">
+      Back to homepage
+    </button>
+
+    <button id="musicBtn">
+      Play music
+    </button>
+
+  </div>
+
+  <div class="music-status" id="musicStatus">
+    Optional music
+  </div>
+
+  <div class="footer">
+    MADE WITH A LITTLE CODE
+  </div>
+
+</section>
+
+</main>
+
+
+<!-- AUDIO -->
+
+<audio id="audio" loop></audio>
+
+
+<script src="script.js"></script>
+
+</body>
+</html>
