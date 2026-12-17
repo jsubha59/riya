@@ -39,6 +39,10 @@ body::after {
   );
 }
 
+body.portrait-complete::after {
+  display: none;
+}
+
 main {
   position: relative;
   z-index: 1;
