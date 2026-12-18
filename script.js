@@ -680,6 +680,7 @@ function typeSet(index) {
 $("begin").addEventListener("click", async () => {
 
   started = true;
+  $("begin").blur();
 
   $("introVideo").pause();
   $("introBackground").hidden = true;
