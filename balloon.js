@@ -248,7 +248,7 @@
     bubble.className = "balloon-speech";
     bubble.setAttribute("aria-label", "Come on! Let's pop these balloons and find out!");
     const words = document.createElement("span");
-    words.textContent = "Pop the balloons!";
+    words.textContent = "Hey! Pop the balloons!";
     words.setAttribute("aria-hidden", "true");
     bubble.appendChild(words);
     return bubble;
