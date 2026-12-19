@@ -137,6 +137,9 @@ let resizeTimer = null;
 let preparationId = 0;
 let preparing = false;
 let titleShownAt = 0;
+let portraitAnimationStarted = false;
+let giftIntroAnimation = null;
+let giftIntroActive = false;
 
 const TITLE_HOLD = 1400;
 const BURST_DURATION = 1400;
@@ -241,11 +244,19 @@ function yieldToBrowser() {
   return new Promise(resolve => setTimeout(resolve, 0));
 }
 
-async function setupCanvas() {
+async function setupCanvas(preserveFrame = false) {
   if (!hasImage) return false;
   const currentPreparation = ++preparationId;
   preparing = true;
   cancelScheduledFrame();
+
+  let previousFrame;
+  if (preserveFrame) {
+    previousFrame = document.createElement("canvas");
+    previousFrame.width = canvas.width;
+    previousFrame.height = canvas.height;
+    previousFrame.getContext("2d").drawImage(canvas, 0, 0);
+  }
 
   canvasWidth = $("canvasWrap").clientWidth;
   canvasHeight = canvasWidth * img.naturalHeight / img.naturalWidth;
@@ -265,8 +276,12 @@ async function setupCanvas() {
   createTitlePoints();
   ctx.fillStyle = "#050505";
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-  drawTitle(1);
-  titleShownAt = performance.now();
+  if (previousFrame) {
+    ctx.drawImage(previousFrame, 0, 0, canvasWidth, canvasHeight);
+  } else {
+    drawTitle(1);
+    titleShownAt = performance.now();
+  }
   await yieldToBrowser();
   if (currentPreparation !== preparationId) return false;
   const completed = await createParticles(mobile, currentPreparation);
@@ -508,13 +523,14 @@ function scheduleFrame() {
     frameRequested = true;
     return;
   }
-  if (frameId === null && frameTimer === null && started && hasImage && !preparing) {
+  if (frameId === null && frameTimer === null && started && hasImage && portraitAnimationStarted && !preparing) {
     frameId = requestAnimationFrame(drawParticles);
   }
 }
 
 function startParticleAnimation() {
   cancelScheduledFrame();
+  portraitAnimationStarted = true;
   isForming = true;
   document.body.classList.remove("portrait-complete");
   // RIYA is already on screen while particles are prepared, so that time counts towards TITLE_HOLD.
@@ -786,11 +802,67 @@ $("begin").addEventListener("click", () => {
    MENU
 ========================================== */
 
-$("smallGift").addEventListener("click", async () => {
+function stopGiftIntro() {
+  giftIntroActive = false;
+  if (giftIntroAnimation) giftIntroAnimation.cancel();
+  giftIntroAnimation = null;
+  $("giftIntro").hidden = true;
+  $("art").hidden = false;
+}
+
+function playGiftIntro() {
+  const intro = $("giftIntro");
+  const text = document.createElement("span");
+  const sample = document.createElement("canvas");
+  sample.width = sample.height = 64;
+  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+  sampleCtx.drawImage(img, 0, 0, sample.width, sample.height);
+  const pixels = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
+  let brightest = 0;
+  for (let i = 4; i < pixels.length; i += 4) {
+    if (pixels[i + 3] && pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114 >
+        pixels[brightest] * 0.299 + pixels[brightest + 1] * 0.587 + pixels[brightest + 2] * 0.114) {
+      brightest = i;
+    }
+  }
+  text.style.color = `rgb(${pixels[brightest]}, ${pixels[brightest + 1]}, ${pixels[brightest + 2]})`;
+  const slides = [
+    { text: "A name is sometimes more than just a name.", duration: 6500 },
+    { text: "13,000 little pieces of a name, coming together to form a beautiful soul.", duration: 10000 }
+  ];
+  giftIntroActive = true;
+  $("art").hidden = true;
+  intro.hidden = false;
+  intro.replaceChildren(text);
+
+  function showSlide(index) {
+    text.textContent = slides[index].text;
+    giftIntroAnimation = text.animate([
+      { opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.14 },
+      { opacity: 1, offset: 0.8 },
+      { opacity: 0, offset: 1 }
+    ], { duration: slides[index].duration, easing: "ease-in-out", fill: "forwards" });
+    giftIntroAnimation.onfinish = async () => {
+      if (index + 1 < slides.length) {
+        giftIntroAnimation.cancel();
+        showSlide(index + 1);
+      } else {
+        stopGiftIntro();
+        if (await setupCanvas()) startParticleAnimation();
+      }
+    };
+  }
+
+  showSlide(0);
+}
+
+$("smallGift").addEventListener("click", () => {
   $("menu").hidden = true;
   stage.style.display = "flex";
   started = true;
-  if (await setupCanvas()) startParticleAnimation();
+  portraitAnimationStarted = false;
+  playGiftIntro();
 });
 
 $("openNote").addEventListener("click", () => {
@@ -807,7 +879,10 @@ $("backHome").addEventListener("click", () => {
 
 function leaveGiftOrNote() {
   started = false;
+  stopGiftIntro();
   preparationId++;
+  preparing = false;
+  portraitAnimationStarted = false;
   cancelScheduledFrame();
   clearTimeout(resizeTimer);
   document.body.classList.remove("portrait-complete");
@@ -856,6 +931,13 @@ $("next").addEventListener("click", () => {
 
 $("restart").addEventListener("click", async () => {
 
+  const restartingIntro = giftIntroActive;
+  stopGiftIntro();
+  if (restartingIntro) {
+    playGiftIntro();
+    return;
+  }
+  portraitAnimationStarted = false;
   if (await setupCanvas()) startParticleAnimation();
 
 });
@@ -922,17 +1004,15 @@ audio.src = "./music.mp3";
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(async () => {
-    if (!started || !hasImage) return;
-    const elapsed = performance.now() - formationStart;
-    const wasForming = isForming;
-    const wasPreparing = preparing;
-    if (!await setupCanvas()) return;
-    if (wasPreparing) {
+    if (!started || !hasImage || giftIntroActive) return;
+    const mobile = window.innerWidth <= 600;
+    const nextPixelRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    if ($("canvasWrap").clientWidth === canvasWidth && mobile === mobileCanvas && nextPixelRatio === pixelRatio) return;
+    if (!await setupCanvas(true)) return;
+    if (!portraitAnimationStarted) {
       startParticleAnimation();
       return;
     }
-    isForming = wasForming;
-    formationStart = performance.now() - elapsed;
     scheduleFrame();
   }, 150);
 });
