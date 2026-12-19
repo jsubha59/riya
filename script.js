@@ -802,6 +802,55 @@ $("begin").addEventListener("click", () => {
    MENU
 ========================================== */
 
+const menuOptions = document.querySelector(".menu-options");
+let openingEnvelope = null;
+let envelopeTimer = null;
+let envelopeAnimationEnd = null;
+let bypassEnvelopeOpening = false;
+
+function cancelEnvelopeOpening() {
+  clearTimeout(envelopeTimer);
+  envelopeTimer = null;
+  if (!openingEnvelope) return;
+  openingEnvelope.removeEventListener("animationend", envelopeAnimationEnd);
+  openingEnvelope.classList.remove("is-opening");
+  openingEnvelope.removeAttribute("aria-busy");
+  menuOptions.querySelectorAll(".envelope-option").forEach(button => button.removeAttribute("aria-disabled"));
+  openingEnvelope = null;
+  envelopeAnimationEnd = null;
+}
+
+function openExperience(id) {
+  cancelEnvelopeOpening();
+  bypassEnvelopeOpening = true;
+  try {
+    $(id).click();
+  } finally {
+    bypassEnvelopeOpening = false;
+  }
+}
+
+menuOptions.addEventListener("click", event => {
+  if (bypassEnvelopeOpening) return;
+  const button = event.target.closest(".envelope-option");
+  if (!button || !menuOptions.contains(button)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (openingEnvelope) return;
+
+  openingEnvelope = button;
+  button.classList.add("is-opening");
+  button.setAttribute("aria-busy", "true");
+  menuOptions.querySelectorAll(".envelope-option").forEach(option => option.setAttribute("aria-disabled", "true"));
+  envelopeAnimationEnd = animation => {
+    if (animation.target === button && animation.animationName === "hotspot-press") openExperience(button.id);
+  };
+  button.addEventListener("animationend", envelopeAnimationEnd);
+  envelopeTimer = setTimeout(() => openExperience(button.id), 800);
+}, true);
+
+window.addEventListener("pagehide", cancelEnvelopeOpening);
+
 function stopGiftIntro() {
   giftIntroActive = false;
   if (giftIntroAnimation) giftIntroAnimation.cancel();
@@ -874,6 +923,7 @@ $("openNote").addEventListener("click", () => {
 });
 
 $("backHome").addEventListener("click", () => {
+  cancelEnvelopeOpening();
   window.location.reload();
 });
 
@@ -899,7 +949,7 @@ document.querySelectorAll(".back-to-menu").forEach(button => {
 
 $("giftNext").addEventListener("click", () => {
   leaveGiftOrNote();
-  $("openNote").click();
+  openExperience("openNote");
 });
 
 
