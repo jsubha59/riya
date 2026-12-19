@@ -220,7 +220,8 @@
   z-index: 42;
   left: 12px;
   top: 267px;
-  width: 150px;
+  width: max-content;
+  max-width: calc(100% - 24px);
   padding: 8px 13px;
   border: 1px solid rgba(249, 218, 218, .35);
   border-radius: 15px;
@@ -246,7 +247,6 @@
 }
 .balloon-speech span {
   display: block;
-  width: 0;
   overflow: hidden;
   animation: balloon-speech-type 1.5s steps(17, end) .3s both;
 }
@@ -556,8 +556,8 @@
   89% { transform: rotate(3deg); }
 }
 @keyframes balloon-speech-type {
-  from { width: 0; }
-  to { width: 100%; }
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 @keyframes balloon-cat-blink {
   0%, 45%, 48%, 100% { transform: scaleY(1); }
@@ -632,7 +632,6 @@
   .balloon-bouquet.is-presenting .balloon-cat .w-leg-l { transform: rotate(160deg) scaleY(2.4); }
   .balloon-bouquet.is-presenting .balloon-cat .w-leg-r { transform: rotate(-160deg) scaleY(2.4); }
   .balloon-cat .w-m, .balloon-cat .w-cheek { transition: none; }
-  .balloon-speech span { width: 100%; }
   .balloon-speech { transition: none; }
   .balloon-strings path.is-popping { opacity: 0; }
   .balloon-shooting-star, .balloon-item.is-popping .balloon-float, .balloon-burst { opacity: 0; }
