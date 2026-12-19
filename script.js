@@ -696,13 +696,13 @@ img.onload = () => {
 img.onerror = () => {
   if (img.datasetFallback !== "png") {
     img.datasetFallback = "png";
-    img.src = "./portrait.png";
+    img.src = "./assets/images/portrait.png";
   } else {
-    $("portraitStatus").textContent = "Could not load the portrait. Add portrait.jpg or portrait.png beside this page.";
-    console.error("Could not load portrait.jpg or portrait.png.");
+    $("portraitStatus").textContent = "Could not load the portrait. Add portrait.jpg or portrait.png in assets/images.";
+    console.error("Could not load assets/images/portrait.jpg or assets/images/portrait.png.");
   }
 };
-img.src = "./portrait.jpg";
+img.src = "./assets/images/portrait.jpg";
 
 canvas.addEventListener("pointermove", e => {
   const rect = canvas.getBoundingClientRect();
@@ -1018,7 +1018,7 @@ $("musicBtn").addEventListener("click", () => {
       .catch(() => {
 
         alert(
-          "Add music.mp3 to your project folder."
+          "Add music.mp3 to the assets/audio folder."
         );
 
       });
@@ -1044,7 +1044,7 @@ $("musicBtn").addEventListener("click", () => {
    LOAD MUSIC
 ========================================== */
 
-audio.src = "./music.mp3";
+audio.src = "./assets/audio/music.mp3";
 
 
 /* ==========================================
