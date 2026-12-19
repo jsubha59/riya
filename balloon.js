@@ -17,9 +17,9 @@
     { text: "প্রাণবন্ত মেয়ে", color: "pink", heart: true },
     { text: "kind", color: "ruby" },
     { text: "softy", color: "blue" },
-    { text: "sundori", color: "yellow" },
+    { text: "সুন্দরী", color: "yellow" },
     { text: "whimsical", color: "lavender" },
-    { text: "soullful", color: "turquoise" },
+    { text: "soulful", color: "turquoise" },
     { text: "Inspiring", color: "coral" }
   ];
   const positions = [
