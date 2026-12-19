@@ -463,7 +463,7 @@
 
   function goToWish() {
     leave();
-    byId("makeWish").click();
+    openExperience("makeWish");
   }
 
   byId("popBalloon").addEventListener("click", () => {
