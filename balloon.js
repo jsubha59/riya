@@ -246,9 +246,9 @@
   function makeGreeting() {
     const bubble = document.createElement("div");
     bubble.className = "balloon-speech";
-    bubble.setAttribute("aria-label", "Come on! Let's pop these balloons and find out!");
     const words = document.createElement("span");
     words.textContent = "Hey! Pop the balloons!";
+    bubble.setAttribute("aria-label", words.textContent);
     words.setAttribute("aria-hidden", "true");
     bubble.appendChild(words);
     return bubble;
