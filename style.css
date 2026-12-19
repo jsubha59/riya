@@ -215,6 +215,33 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* MENU */
+
+.menu,
+.note-view {
+  width: min(100%, 650px);
+}
+
+.menu-options {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 280px);
+  margin: 0 auto;
+}
+
+.menu-options button {
+  color: #f7f2ef;
+  border-color: rgba(236, 124, 150, .7);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 17px;
+  letter-spacing: .06em;
+  padding: 12px 22px;
+}
+
+.menu-options button:hover {
+  color: #080808;
+}
+
 /* EXPERIENCE */
 
 #stage {
@@ -322,6 +349,15 @@ button:disabled {
   .controls button {
     padding: 11px 12px;
     font-size: 10px;
+  }
+
+  #stage > .controls {
+    gap: 5px;
+  }
+
+  #stage > .controls button {
+    padding-left: 8px;
+    padding-right: 8px;
   }
 
   #message {
