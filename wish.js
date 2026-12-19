@@ -653,7 +653,7 @@
   byId("wishBack").addEventListener("click", leave);
   byId("wishNext").addEventListener("click", () => {
     leave();
-    byId("smallGift").click();
+    openExperience("smallGift");
   });
 
   document.addEventListener("visibilitychange", () => {
