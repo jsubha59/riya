@@ -673,6 +673,199 @@ main:has(.menu:not([hidden])) {
   margin-top: 12px;
 }
 
+/* BOOK GIFT */
+
+.book-gift-trigger {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: 8px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #d7a977;
+  filter: drop-shadow(0 0 6px rgba(175, 70, 87, .7));
+  animation: book-gift-float 3s ease-in-out infinite;
+}
+
+.book-gift-trigger:hover,
+.book-gift-trigger:focus-visible {
+  color: #ffcf96;
+  background: transparent;
+}
+
+.book-gift-trigger svg {
+  width: 24px;
+  height: 24px;
+}
+
+@keyframes book-gift-float {
+  50% { transform: translateY(-4px); }
+}
+
+.book-gift[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fbf2ed;
+  color: #790b2d;
+}
+
+.book-gift.claim-open {
+  overflow: hidden;
+}
+
+.book-gift-content {
+  position: relative;
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.book-gift-back {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #a85870;
+  color: #790b2d;
+  background: #fbf2ed;
+  font: 600 15px/1.2 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 0;
+}
+
+.book-gift-back:hover {
+  background: #f4e1df;
+  border-color: #790b2d;
+  color: #790b2d;
+}
+
+.book-gift-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.book-gift-artwork {
+  position: relative;
+  animation: book-gift-reveal .4s ease-out both;
+}
+
+.book-gift-artwork img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.book-claim {
+  position: absolute;
+  left: 54%;
+  width: 39%;
+  height: 4.8%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.book-claim:hover {
+  background: rgba(255, 255, 255, .12);
+}
+
+.book-claim::after {
+  content: "";
+  position: absolute;
+  inset: 9% 1.5%;
+  border-radius: 999px;
+  box-shadow: 0 0 9px 2px rgba(175, 40, 77, .5);
+  pointer-events: none;
+  animation: book-claim-glow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes book-claim-glow {
+  to { box-shadow: 0 0 16px 4px rgba(175, 40, 77, .75); }
+}
+
+.book-claim:focus-visible {
+  outline: 3px solid #e8a9b5;
+  outline-offset: 2px;
+}
+
+.book-claim-one { top: 42.8%; }
+.book-claim-two { top: 64%; }
+.book-claim-three { top: 85%; }
+
+.book-claim-dialog {
+  width: min(90vw, 360px);
+  padding: 28px 24px;
+  border: 1px solid #a85870;
+  border-radius: 18px;
+  background: #fff8f2;
+  color: #790b2d;
+  box-shadow: 0 14px 40px rgba(66, 20, 32, .25);
+  text-align: center;
+  font: 600 21px/1.35 "Cormorant Garamond", Georgia, serif;
+}
+
+.book-claim-dialog[open] {
+  animation: book-gift-reveal .2s ease-out both;
+}
+
+.book-claim-dialog::backdrop {
+  background: rgba(44, 20, 28, .5);
+}
+
+.book-claim-heart {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.book-claim-dialog p {
+  margin: 14px 0 20px;
+}
+
+.book-claim-dialog button {
+  padding: 10px 24px;
+  border: 1px solid #790b2d;
+  background: #790b2d;
+  color: #fff8f2;
+  font: 600 17px/1.2 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 0;
+}
+
+.book-claim-dialog button:hover {
+  background: #9c2448;
+  color: #fff8f2;
+}
+
+@keyframes book-gift-reveal {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-gift-trigger,
+  .book-gift-artwork,
+  .book-claim::after,
+  .book-claim-dialog[open] { animation: none; }
+}
+
 /* MESSAGE */
 
 #message {
