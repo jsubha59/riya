@@ -17,9 +17,9 @@
     { text: "প্রাণবন্ত মেয়ে", color: "pink", heart: true },
     { text: "kind", color: "ruby" },
     { text: "softy", color: "blue" },
-    { text: "সুন্দরী", color: "yellow" },
+    { text: "sundori", color: "yellow" },
     { text: "whimsical", color: "lavender" },
-    { text: "soulful", color: "turquoise" },
+    { text: "soullful", color: "turquoise" },
     { text: "Inspiring", color: "coral" }
   ];
   const positions = [
@@ -285,6 +285,7 @@
     const hearts = bouquet.querySelector(".balloon-reaction-hearts");
     if (hearts) hearts.remove();
     announcement.textContent = heading.textContent + ". " + message.textContent;
+    next.classList.add("completion-glow");
   }
 
   function showBoard(bouquet) {
@@ -419,6 +420,7 @@
 
   function reset() {
     stopEffects();
+    next.classList.remove("completion-glow");
     announcement.textContent = "";
     fieldScroll.scrollTop = 0;
     balloons = surprises.map(entry => ({
@@ -448,6 +450,7 @@
   function leave() {
     active = false;
     stopEffects();
+    next.classList.remove("completion-glow");
     if (observer) observer.disconnect();
     observer = null;
     window.removeEventListener("resize", layout);
