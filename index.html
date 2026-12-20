@@ -597,23 +597,39 @@
 
 <section class="note-view" id="noteView" hidden>
 
-  <div class="eyebrow">
-    A NOTE
+  <div class="note-paper">
+    <img class="note-paper-image" src="assets/images/birthday-letter.jpg" width="768" height="1344" alt="A handwritten birthday letter to Riya, wishing her happiness and celebrating the person she is. With all my affection, Subha.">
   </div>
 
-  <div id="message">
-
-    <span id="typed"></span>
-
-    <span class="cursor">|</span>
-
+  <div class="note-music">
+    <div class="note-music-card">
+      <svg class="note-music-flower" viewBox="0 0 42 100" fill="none" aria-hidden="true">
+        <path d="M7 95C10 64 18 42 30 12M11 68C20 69 26 65 31 58M15 52C13 42 10 38 6 35M21 33C27 34 31 31 34 27" stroke="#755743" stroke-width="1.4" stroke-linecap="round"/>
+        <g fill="#a9454c">
+          <circle cx="30" cy="12" r="4"/><circle cx="27" cy="9" r="3"/><circle cx="33" cy="9" r="3"/>
+          <circle cx="6" cy="35" r="4"/><circle cx="3" cy="32" r="3"/><circle cx="9" cy="31" r="3"/>
+          <circle cx="34" cy="27" r="4"/><circle cx="31" cy="24" r="3"/><circle cx="37" cy="24" r="3"/>
+          <circle cx="31" cy="58" r="4"/><circle cx="28" cy="55" r="3"/><circle cx="34" cy="55" r="3"/>
+        </g>
+      </svg>
+      <button id="noteMusicPlay" class="note-music-play" type="button" aria-label="Play মাঝে মাঝে তব দেখা পাই" aria-pressed="false">
+        <svg class="note-music-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3.5v17l13-8.5z"/></svg>
+        <svg class="note-music-pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+      </button>
+      <div class="note-music-details">
+        <div class="note-music-title" lang="bn">মাঝে মাঝে তব দেখা পাই</div>
+        <div class="note-music-artist">Mahtim Shakib</div>
+        <div class="note-music-progress">
+          <input id="noteMusicSeek" type="range" min="0" max="0" value="0" step="0.1" aria-label="Seek song" disabled>
+          <span class="note-music-time"><span id="noteMusicCurrent">0:00</span> / <span id="noteMusicDuration">--:--</span></span>
+        </div>
+      </div>
+    </div>
+    <p id="noteMusicStatus" class="note-music-status" role="status" aria-live="polite"></p>
+    <audio id="noteMusicAudio" preload="metadata" src="assets/audio/MAJHEY MAJHEY TOBO - TAPOSH FEAT. MAHTIM SHAKIB  OMZ WIND OF CHANGE [ S06 ].mp3"></audio>
   </div>
 
-  <div class="controls">
-
-    <button id="next">
-      A LITTLE MORE
-    </button>
+  <div class="controls note-controls">
 
     <button class="back-to-menu">
       Back
@@ -710,6 +726,7 @@
 <script src="wish.js"></script>
 <script src="balloon.js"></script>
 <script src="book-gift.js"></script>
+<script src="note-player.js"></script>
 
 </body>
 </html>
