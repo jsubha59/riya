@@ -33,6 +33,7 @@ const img = new Image();
 let hasImage = false;
 let started = false;
 let musicPlaying = false;
+let noteGlowTimer = null;
 
 /* PORTRAIT ENGINE */
 
@@ -605,6 +606,7 @@ async function drawParticles(timestamp) {
   if (complete) {
     isForming = false;
     document.body.classList.add("portrait-complete");
+    $("giftNext").classList.add("completion-glow");
   }
   finishFrame(target, version, isForming || moving);
 }
@@ -827,6 +829,7 @@ function playGiftIntro() {
 }
 
 $("smallGift").addEventListener("click", () => {
+  $("giftNext").classList.remove("completion-glow");
   $("menu").hidden = true;
   stage.style.display = "flex";
   started = true;
@@ -838,6 +841,12 @@ $("openNote").addEventListener("click", () => {
   $("menu").hidden = true;
   $("noteView").hidden = false;
   $("noteView").scrollTop = 0;
+  const noteBack = $("noteView").querySelector(".back-to-menu");
+  clearTimeout(noteGlowTimer);
+  noteBack.classList.remove("completion-glow");
+  noteGlowTimer = setTimeout(() => {
+    if (!$("noteView").hidden) noteBack.classList.add("completion-glow");
+  }, 12000);
 });
 
 $("backHome").addEventListener("click", () => {
@@ -846,6 +855,9 @@ $("backHome").addEventListener("click", () => {
 });
 
 function leaveGiftOrNote() {
+  clearTimeout(noteGlowTimer);
+  $("noteView").querySelector(".back-to-menu").classList.remove("completion-glow");
+  $("giftNext").classList.remove("completion-glow");
   started = false;
   stopGiftIntro();
   preparationId++;
@@ -875,6 +887,7 @@ $("giftNext").addEventListener("click", () => {
 
 $("restart").addEventListener("click", async () => {
 
+  $("giftNext").classList.remove("completion-glow");
   const restartingIntro = giftIntroActive;
   stopGiftIntro();
   if (restartingIntro) {
