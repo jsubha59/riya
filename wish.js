@@ -13,6 +13,10 @@
   const bubbleText = byId("wishBubbleText");
   const yesButton = byId("wishYes");
   const replayButton = byId("wishReplay");
+  const confetti = byId("wishConfetti");
+  const music = byId("wishAudio");
+  const soundButton = byId("wishSound");
+  const soundStatus = byId("wishSoundStatus");
   const menu = byId("menu");
   const messageParts = [byId("wishTitle"), byId("wishLine1"), byId("wishLine2")];
 
@@ -77,6 +81,7 @@
   let reactionIndex = 0;
   let lifeTimers = [];
   let lastPointerMove = 0;
+  let musicAttempt = 0;
 
   /* ---------- helpers ---------- */
 
@@ -94,6 +99,45 @@
     scene.dataset.state = next;
     scene.dataset.pose = POSES[next];
   }
+
+  function updateSoundButton() {
+    soundButton.setAttribute("aria-pressed", String(music.muted));
+    soundButton.setAttribute("aria-label", music.muted ? "Unmute background music" : "Mute background music");
+  }
+
+  async function startMusic() {
+    const attempt = ++musicAttempt;
+    try {
+      await music.play();
+      if (attempt === musicAttempt && !view.hidden) soundStatus.textContent = "";
+    } catch (error) {
+      if (attempt !== musicAttempt || view.hidden) return;
+      console.error("Could not play wish background music:", error);
+      soundStatus.textContent = error.name === "NotAllowedError"
+        ? "Tap the speaker to start the music."
+        : "Background music could not be played. Tap the speaker to retry.";
+    }
+  }
+
+  soundButton.addEventListener("click", () => {
+    if (music.paused && !music.muted) {
+      startMusic();
+    } else {
+      music.muted = !music.muted;
+      updateSoundButton();
+      if (music.paused && !music.muted) startMusic();
+    }
+  });
+
+  music.addEventListener("error", () => {
+    if (!view.hidden) soundStatus.textContent = "Background music could not be loaded.";
+    console.error("Could not load wish background music.", music.error);
+  });
+
+  window.addEventListener("pagehide", () => {
+    musicAttempt++;
+    music.pause();
+  });
 
   function isEyesOpen() {
     return [STATES.CAT_ENTERING, STATES.IDLE, STATES.ASKING_TO_BLOW, STATES.WISH_MESSAGE].includes(state)
@@ -436,6 +480,7 @@
     setBubbleText("", "");
     reacting = false;
     reactionIndex = 0;
+    confetti.replaceChildren();
 
     scene.classList.add("w-resetting");
     scene.className = "w-stage w-resetting";
@@ -451,6 +496,31 @@
     yesButton.hidden = true;
     replayButton.hidden = true;
     messageParts.forEach(part => part.classList.remove("is-visible"));
+  }
+
+  function burstConfetti() {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    const bounds = scene.getBoundingClientRect();
+    const origin = svgToStage(270, 105, matrix, bounds);
+    const colors = ["#f6d88c", "#f7a8b8", "#f7e9d0", "#b8c5f5", "#e7a4ca"];
+    const pieces = document.createDocumentFragment();
+    for (let i = 0; i < (reducedMotion.matches ? 14 : 48); i++) {
+      const piece = document.createElement("i");
+      const angle = randomBetween(-Math.PI, 0);
+      const distance = randomBetween(bounds.width * .18, bounds.width * .65);
+      piece.style.setProperty("--x", `${origin.x}px`);
+      piece.style.setProperty("--y", `${origin.y}px`);
+      piece.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+      piece.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
+      piece.style.setProperty("--fall", `${randomBetween(bounds.height * .25, bounds.height * .7)}px`);
+      piece.style.setProperty("--size", `${randomBetween(5, 9)}px`);
+      piece.style.setProperty("--turn", `${randomBetween(-360, 360)}deg`);
+      piece.style.setProperty("--color", colors[i % colors.length]);
+      pieces.appendChild(piece);
+    }
+    confetti.replaceChildren(pieces);
+    later(reducedMotion.matches ? 1000 : 2600, () => confetti.replaceChildren());
   }
 
   function play() {
@@ -544,6 +614,7 @@
     later(PREPARE_DURATION + BLOW_DURATION, () => {
       scene.dataset.candle = "out";
       setState(STATES.CANDLE_EXTINGUISHED);
+      burstConfetti();
       setLook(2.6, -3);
       later(300, blink);
     });
@@ -637,6 +708,9 @@
   /* ---------- navigation ---------- */
 
   function leave() {
+    musicAttempt++;
+    music.pause();
+    soundStatus.textContent = "";
     resetScene();
     view.hidden = true;
     menu.hidden = false;
@@ -645,6 +719,8 @@
   byId("makeWish").addEventListener("click", () => {
     menu.hidden = true;
     view.hidden = false;
+    updateSoundButton();
+    startMusic();
     play();
   });
 
