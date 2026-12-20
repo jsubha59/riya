@@ -130,12 +130,20 @@
 <section class="wish-view" id="wishView" hidden>
 
   <div class="eyebrow">
-    MAKE A WISH
+    <span>MAKE A WISH</span>
+    <button class="w-sound" id="wishSound" type="button" aria-label="Mute background music" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+        <path class="w-sound-on" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"></path>
+        <path class="w-sound-off" d="m16 9 5 6m0-6-5 6"></path>
+      </svg>
+    </button>
   </div>
 
   <div class="w-stage" id="wishScene">
 
     <canvas class="w-sky" id="wishSky" aria-hidden="true"></canvas>
+    <div class="w-confetti" id="wishConfetti" aria-hidden="true"></div>
 
     <div class="w-bubble" id="wishBubble" aria-live="polite"><span id="wishBubbleText"></span></div>
 
@@ -570,16 +578,21 @@
 
   </div>
 
+  <audio id="wishAudio" src="assets/audio/wish-bgm.mp3" preload="none" loop></audio>
+  <p class="w-sound-status" id="wishSoundStatus" role="status" aria-live="polite"></p>
+
   <div class="w-panel">
 
     <div class="w-actions">
-      <button id="wishYes" class="w-primary" hidden>Yes, let's do it!</button>
+      <div>
+        <button id="wishYes" class="w-primary" hidden>Yes, let's do it!</button>
+      </div>
     </div>
 
     <div class="w-message">
-      <h2 class="w-fade" id="wishTitle">Wish made? ✨</h2>
-      <p class="w-fade" id="wishLine1">I hope every little wish your heart quietly holds finds its way to you.</p>
-      <p class="w-fade" id="wishLine2">Keep wishing. Keep dreaming. Keep shining.</p>
+      <div class="w-fade" id="wishTitle"><h2>Wish made? ✨</h2></div>
+      <div class="w-fade" id="wishLine1"><p>I hope every little wish your heart quietly holds finds its way to you.</p></div>
+      <div class="w-fade" id="wishLine2"><p>Keep wishing. Keep dreaming. Keep shining.</p></div>
     </div>
 
   </div>
