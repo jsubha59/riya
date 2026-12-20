@@ -803,10 +803,68 @@ $("begin").addEventListener("click", () => {
 ========================================== */
 
 const menuOptions = document.querySelector(".menu-options");
+const menuAtmosphere = menuOptions.querySelector(".menu-atmosphere");
+const menuSparkles = menuOptions.querySelector(".menu-sparkles");
+const menuGreeting = $("menuGreeting");
+const menuMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let lastMenuSparkle = 0;
+let menuGreetingTimer = null;
 let openingEnvelope = null;
 let envelopeTimer = null;
 let envelopeAnimationEnd = null;
 let bypassEnvelopeOpening = false;
+
+function hideMenuGreeting() {
+  clearTimeout(menuGreetingTimer);
+  menuGreetingTimer = null;
+  menuGreeting.hidden = true;
+}
+
+function updateMenuGreeting() {
+  hideMenuGreeting();
+  if (!$("menu").hidden) {
+    menuGreetingTimer = setTimeout(() => {
+      menuGreetingTimer = null;
+      if (!$("menu").hidden && !openingEnvelope) menuGreeting.hidden = false;
+    }, 2000);
+  }
+}
+
+function updateMenuAtmosphere() {
+  const inactive = $("menu").hidden || document.hidden;
+  menuAtmosphere.classList.toggle("is-paused", inactive);
+  if (inactive || menuMotion.matches) menuSparkles.replaceChildren();
+}
+
+function addMenuSparkles(event) {
+  if ($("menu").hidden || document.hidden || menuMotion.matches) return;
+  const now = performance.now();
+  if (event.type === "pointermove" && now - lastMenuSparkle < 120) return;
+  lastMenuSparkle = now;
+  const bounds = menuOptions.getBoundingClientRect();
+  const count = event.type === "pointerdown" ? 3 : 1;
+  for (let i = 0; i < count && menuSparkles.childElementCount < 9; i++) {
+    const sparkle = document.createElement("i");
+    sparkle.className = "menu-sparkle";
+    sparkle.style.setProperty("--x", (event.clientX - bounds.left) + "px");
+    sparkle.style.setProperty("--y", (event.clientY - bounds.top) + "px");
+    sparkle.style.setProperty("--dx", (Math.random() * 24 - 12) + "px");
+    sparkle.style.setProperty("--dy", (-8 - Math.random() * 18) + "px");
+    sparkle.addEventListener("animationend", () => sparkle.remove(), { once: true });
+    menuSparkles.appendChild(sparkle);
+  }
+}
+
+menuOptions.addEventListener("pointermove", addMenuSparkles);
+menuOptions.addEventListener("pointerdown", addMenuSparkles);
+new MutationObserver(() => {
+  updateMenuAtmosphere();
+  updateMenuGreeting();
+}).observe($("menu"), { attributes: true, attributeFilter: ["hidden"] });
+document.addEventListener("visibilitychange", updateMenuAtmosphere);
+menuMotion.addEventListener("change", updateMenuAtmosphere);
+updateMenuAtmosphere();
+updateMenuGreeting();
 
 function cancelEnvelopeOpening() {
   clearTimeout(envelopeTimer);
@@ -839,6 +897,7 @@ menuOptions.addEventListener("click", event => {
   if (openingEnvelope) return;
 
   openingEnvelope = button;
+  hideMenuGreeting();
   button.classList.add("is-opening");
   button.setAttribute("aria-busy", "true");
   menuOptions.querySelectorAll(".envelope-option").forEach(option => option.setAttribute("aria-disabled", "true"));
@@ -846,10 +905,15 @@ menuOptions.addEventListener("click", event => {
     if (animation.target === button && animation.animationName === "hotspot-press") openExperience(button.id);
   };
   button.addEventListener("animationend", envelopeAnimationEnd);
-  envelopeTimer = setTimeout(() => openExperience(button.id), 800);
+  envelopeTimer = setTimeout(() => openExperience(button.id), 1200);
 }, true);
 
-window.addEventListener("pagehide", cancelEnvelopeOpening);
+window.addEventListener("pagehide", () => {
+  cancelEnvelopeOpening();
+  hideMenuGreeting();
+  menuSparkles.replaceChildren();
+});
+window.addEventListener("pageshow", updateMenuGreeting);
 
 function stopGiftIntro() {
   giftIntroActive = false;
