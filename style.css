@@ -85,7 +85,7 @@ body {
   overflow-x: hidden;
 }
 
-body::after {
+/* body::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -98,7 +98,7 @@ body::after {
     rgba(255,255,255,.018) 1px,
     transparent 3px
   );
-}
+} */
 
 body.portrait-complete::after {
   display: none;
