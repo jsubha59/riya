@@ -1071,11 +1071,11 @@
 .w-stage[data-pose="happy"] .w-leg-r { transform: rotate(-140deg); }
 
 .w-stage[data-pose="happy"] .w-arm-l {
-  animation: w-arm-swing .5s ease-in-out .3s 6 alternate;
+  animation: w-arm-swing .5s ease-in-out .3s 8 alternate;
 }
 
 .w-stage[data-pose="happy"] .w-arm-r {
-  animation: w-arm-swing .6s ease-in-out .3s 5 alternate-reverse;
+  animation: w-arm-swing .6s ease-in-out .3s 6 alternate-reverse;
 }
 
 @keyframes w-arm-swing {
@@ -1085,11 +1085,11 @@
 
 /* each paw keeps its own rhythm so the dance never looks mirrored */
 .w-stage[data-pose="happy"] .w-arm-l .w-hand {
-  animation: w-paw-wiggle .5s ease-in-out .42s 6 alternate;
+  animation: w-paw-wiggle .5s ease-in-out .42s 8 alternate;
 }
 
 .w-stage[data-pose="happy"] .w-arm-r .w-hand {
-  animation: w-paw-wiggle .6s ease-in-out .3s 5 alternate-reverse;
+  animation: w-paw-wiggle .6s ease-in-out .3s 6 alternate-reverse;
 }
 
 @keyframes w-paw-wiggle {
