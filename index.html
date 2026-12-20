@@ -641,6 +641,12 @@
 
   <div class="caption">
     MADE OF LITTLE THINGS
+    <button id="openBookGift" class="book-gift-trigger" type="button" aria-label="Open a little book gift">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="9" width="18" height="12" rx="1"></rect>
+        <path d="M2 6h20v3H2zM12 6v15M12 6C8 6 6 5 6 3.5S7 1 8.5 1C10.5 1 12 3.5 12 6Zm0 0c4 0 6-1 6-2.5S17 1 15.5 1C13.5 1 12 3.5 12 6Z"></path>
+      </svg>
+    </button>
   </div>
 
   <div class="controls">
@@ -675,6 +681,25 @@
 
 </main>
 
+<dialog id="bookGift" class="book-gift" aria-labelledby="bookGiftTitle">
+  <div class="book-gift-content">
+    <button id="closeBookGift" class="book-gift-back" type="button">← Back to the gift</button>
+    <h2 id="bookGiftTitle" class="book-gift-sr-only">A Little Bundle of Joy</h2>
+    <div class="book-gift-artwork">
+      <img src="assets/images/book-gift.jpg" width="768" height="1665" alt="A Little Bundle of Joy. They've been waiting for you. Three books: সাতকাহন by সমরেশ মজুমদার, জোনাকিদের বাড়ি by স্মরণজিৎ চক্রবর্তী, and ফেলুদা সমগ্র by সত্যজিৎ রায়.">
+      <button class="book-claim book-claim-one" type="button" aria-label="Claim সাতকাহন"></button>
+      <button class="book-claim book-claim-two" type="button" aria-label="Claim জোনাকিদের বাড়ি"></button>
+      <button class="book-claim book-claim-three" type="button" aria-label="Claim ফেলুদা সমগ্র"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="bookClaimDialog" class="book-claim-dialog" aria-labelledby="bookClaimMessage">
+  <div class="book-claim-heart" aria-hidden="true">♡</div>
+  <p id="bookClaimMessage">Hihihi! Please inform the site admin. Books are waiting for you</p>
+  <button id="closeBookClaim" type="button">Okay ♡</button>
+</dialog>
+
 
 <!-- AUDIO -->
 
@@ -684,6 +709,7 @@
 <script src="script.js"></script>
 <script src="wish.js"></script>
 <script src="balloon.js"></script>
+<script src="book-gift.js"></script>
 
 </body>
 </html>
