@@ -300,6 +300,23 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.controls button.completion-glow {
+  border-color: #efb9a7;
+  box-shadow: 0 0 12px 2px rgba(255, 190, 163, .5);
+  animation: completion-glow 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes completion-glow {
+  from { box-shadow: 0 0 8px 1px rgba(255, 190, 163, .4); }
+  to { box-shadow: 0 0 20px 5px rgba(255, 190, 163, .8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controls button.completion-glow {
+    animation: none;
+  }
+}
+
 /* MENU */
 
 .menu {
@@ -336,6 +353,67 @@ main:has(.menu:not([hidden])) {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.menu-sound {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border: 1px solid rgba(255, 235, 207, .7);
+  border-radius: 50%;
+  background: rgba(26, 18, 49, .8);
+  color: #fff0d6;
+}
+
+.menu-sound:hover {
+  border-color: #fff0d6;
+  background: rgba(54, 35, 75, .95);
+  color: #fff;
+}
+
+.menu-sound:focus-visible {
+  outline: 2px solid #fff0d6;
+  outline-offset: 3px;
+}
+
+.menu-sound svg {
+  width: 100%;
+  height: 100%;
+}
+
+.menu-sound-off,
+.menu-sound[aria-pressed="true"] .menu-sound-on {
+  display: none;
+}
+
+.menu-sound[aria-pressed="true"] .menu-sound-off {
+  display: block;
+}
+
+.menu-sound-status {
+  position: absolute;
+  z-index: 4;
+  top: 56px;
+  right: 12px;
+  max-width: min(220px, 70%);
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(26, 18, 49, .9);
+  color: #fff0d6;
+  font: 500 15px/1.2 "Cormorant Garamond", Georgia, serif;
+  text-align: right;
+  pointer-events: none;
+}
+
+.menu-sound-status:empty {
+  display: none;
 }
 
 .menu-greeting {
