@@ -1045,7 +1045,7 @@
 }
 
 .w-stage[data-pose="happy"] .w-dance {
-  animation: w-dance 1s ease-in-out 3;
+  animation: w-dance 1s ease-in-out 4;
 }
 
 @keyframes w-dance {
@@ -1058,7 +1058,7 @@
 }
 
 .w-stage[data-pose="happy"] .w-head {
-  animation: w-head-dance 1s ease-in-out 3;
+  animation: w-head-dance 1s ease-in-out 4;
 }
 
 @keyframes w-head-dance {
