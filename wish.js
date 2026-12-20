@@ -493,6 +493,7 @@
     scene.classList.remove("w-resetting");
 
     view.classList.remove("w-done");
+    byId("wishNext").classList.remove("completion-glow");
     yesButton.hidden = true;
     replayButton.hidden = true;
     messageParts.forEach(part => part.classList.remove("is-visible"));
@@ -635,7 +636,10 @@
       messageParts.forEach((part, index) => {
         later(300 + index * 1500, () => part.classList.add("is-visible"));
       });
-      later(300 + messageParts.length * 1500, () => { replayButton.hidden = false; });
+      later(300 + messageParts.length * 1500, () => {
+        replayButton.hidden = false;
+        byId("wishNext").classList.add("completion-glow");
+      });
     });
   }
 
