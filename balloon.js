@@ -13,14 +13,15 @@
   const back = byId("balloonBack");
   const next = byId("balloonNext");
 
+  const compliments = ["Kind", "Softy", "সুন্দরী", "Whimsical", "Soulful", "Inspiring"];
   const surprises = [
-    { text: "প্রাণবন্ত মেয়ে", color: "pink", heart: true },
-    { text: "kind", color: "ruby" },
-    { text: "softy", color: "blue" },
-    { text: "sundori", color: "yellow" },
-    { text: "whimsical", color: "lavender" },
-    { text: "soullful", color: "turquoise" },
-    { text: "Inspiring", color: "coral" }
+    { color: "pink", heart: true },
+    { color: "ruby" },
+    { color: "blue" },
+    { color: "yellow" },
+    { color: "lavender" },
+    { color: "turquoise" },
+    { color: "coral" }
   ];
   const positions = [
     [144, 38], [48, 64], [240, 64],
@@ -32,6 +33,8 @@
   let observer = null;
   let active = false;
   let balloons = [];
+  let regularCount = 0;
+  let poppedCount = 0;
   let fadeTarget = null;
   let fadeListener = null;
 
@@ -195,6 +198,11 @@
     cat.removeAttribute("role");
     cat.removeAttribute("tabindex");
     cat.removeAttribute("aria-label");
+    const shySmile = document.createElementNS(svgNS, "path");
+    shySmile.setAttribute("class", "balloon-shy-smile");
+    shySmile.setAttribute("d", "M110 213 Q118 220 126 213 M109 212 L110 213 M126 213 L127 212");
+    shySmile.setAttribute("fill", "none");
+    cat.querySelector(".w-mouths").appendChild(shySmile);
     const defs = document.createElementNS(svgNS, "defs");
     const references = new Set();
     cat.querySelectorAll("*").forEach(element => {
@@ -265,9 +273,23 @@
     scrollHint.hidden = 540 * scale <= fieldScroll.clientHeight + 1;
   }
 
-  function revealSurprise(record, item, keyboard) {
+  function fadeWord(words) {
+    if (!words.isConnected || words.classList.contains("is-fading")) return;
+    words.classList.add("is-fading");
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
+    later(() => {
+      if (document.activeElement === words) {
+        const nextBalloon = field.querySelector(".balloon-button:not(:disabled)");
+        (nextBalloon || restart).focus({ preventScroll: true });
+      }
+      words.parentElement.remove();
+    }, delay);
+  }
+
+  function revealSurprise(record, item, keyboard, isLast) {
     const words = document.createElement("p");
-    words.className = "balloon-reveal" + (record.heart ? " is-heart" : "");
+    words.className = "balloon-reveal" + (record.heart ? " is-heart" : "") +
+      (record.heart || record.text === "সুন্দরী" ? " is-bengali" : "");
     words.textContent = record.text;
     words.tabIndex = -1;
     const size = Number(item.style.getPropertyValue("--size"));
@@ -275,15 +297,12 @@
     item.appendChild(words);
     announcement.textContent = record.text;
     if (keyboard) words.focus({ preventScroll: true });
-    if (field.querySelectorAll(".balloon-reveal").length === surprises.length) {
-      later(startReaction, 1000);
-    }
+    later(() => fadeWord(words), 2600);
+    if (isLast) later(startReaction, 1800);
   }
 
-  function finishBoard(bouquet, heading, message) {
+  function finishBoard(heading, message) {
     clearAnimationListener();
-    const hearts = bouquet.querySelector(".balloon-reaction-hearts");
-    if (hearts) hearts.remove();
     announcement.textContent = heading.textContent + ". " + message.textContent;
     next.classList.add("completion-glow");
   }
@@ -293,65 +312,72 @@
     finale.className = "balloon-finale";
     const heading = document.createElement("h2");
     heading.textContent = "A little reminder";
+    const separator = document.createElement("span");
+    separator.className = "balloon-finale-heart";
+    separator.setAttribute("aria-hidden", "true");
+    separator.textContent = "♥";
+    const flowers = ["top", "bottom"].map(position => {
+      const corner = document.createElement("span");
+      corner.className = "balloon-finale-floral is-" + position;
+      corner.setAttribute("aria-hidden", "true");
+      return corner;
+    });
     const message = document.createElement("p");
     message.textContent = "There are so many little things that make you special. I hope you never stop seeing them in yourself.";
-    finale.append(heading, message);
+    finale.append(...flowers, heading, separator, message);
     bouquet.appendChild(finale);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finishBoard(bouquet, heading, message);
+      finishBoard(heading, message);
       return;
     }
     fadeTarget = finale;
     fadeListener = event => {
       if (event.target !== message || event.animationName !== "balloon-board-message-in") return;
       if (event.type === "animationend" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        finishBoard(bouquet, heading, message);
+        finishBoard(heading, message);
       }
     };
     finale.addEventListener("animationend", fadeListener);
     finale.addEventListener("animationcancel", fadeListener);
   }
 
-  function showFinale(bouquet, words) {
+  function showFinale(bouquet) {
     clearAnimationListener();
-    words.forEach(word => { word.hidden = true; });
     const cat = bouquet.querySelector(".balloon-cat");
-    const head = cat.querySelector(".w-head-wrap");
-    head.parentNode.insertBefore(cat.querySelector(".w-paws"), head);
+    [
+      ["--cat-head-start", ".w-head-wrap"],
+      ["--cat-look-start", ".w-look"],
+      ["--cat-left-paw-start", ".w-leg-l"],
+      ["--cat-right-paw-start", ".w-leg-r"],
+      ["--cat-left-ear-start", ".w-ear-l"],
+      ["--cat-right-ear-start", ".w-ear-r"],
+      ["--cat-tail-start", ".w-tail"]
+    ].forEach(([property, selector]) => {
+      cat.style.setProperty(property, getComputedStyle(cat.querySelector(selector)).transform);
+    });
+    bouquet.querySelectorAll(".balloon-item, .balloon-strings, .balloon-bow, .balloon-speech, .balloon-confetti, .balloon-reaction-hearts")
+      .forEach(element => element.remove());
+    const particles = document.createElement("div");
+    particles.className = "balloon-final-particles";
+    particles.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 7; i++) particles.appendChild(document.createElement("i"));
+    bouquet.appendChild(particles);
     bouquet.classList.add("is-presenting");
-    later(() => showBoard(bouquet), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 100 : 1300);
+    startHearts(bouquet);
+    showBoard(bouquet);
   }
 
   function fadeWords(bouquet) {
     const words = Array.from(bouquet.querySelectorAll(".balloon-reveal"));
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      showFinale(bouquet, words);
-      return;
-    }
-    const finished = new Set();
-    fadeTarget = bouquet;
-    fadeListener = event => {
-      if (event.animationName !== "balloon-word-fade" || !words.includes(event.target)) return;
-      if (event.type === "animationcancel") {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) showFinale(bouquet, words);
-        return;
-      }
-      finished.add(event.target);
-      if (finished.size === words.length) showFinale(bouquet, words);
-    };
-    bouquet.addEventListener("animationend", fadeListener);
-    bouquet.addEventListener("animationcancel", fadeListener);
-    bouquet.classList.add("are-words-fading");
+    words.forEach(fadeWord);
+    later(() => showFinale(bouquet), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600);
   }
 
   function startReaction() {
     const bouquet = field.querySelector(".balloon-bouquet");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     bouquet.classList.add("is-observing");
-    later(() => {
-      bouquet.classList.add("is-delighted");
-    }, reducedMotion ? 500 : 1600);
-    later(() => fadeWords(bouquet), reducedMotion ? 1800 : 5200);
+    bouquet.classList.add("is-delighted");
+    fadeWords(bouquet);
   }
 
   function startHearts(bouquet) {
@@ -371,6 +397,8 @@
     const record = balloons[Number(item.dataset.index)];
     if (record.popped) return;
     record.popped = true;
+    record.text = record.heart ? "প্রাণবন্ত মেয়ে" : compliments[regularCount++];
+    const isLast = ++poppedCount === balloons.length;
     startHearts(field.querySelector(".balloon-bouquet"));
     const greeting = field.querySelector(".balloon-speech");
     greeting.classList.add("is-dismissed");
@@ -405,7 +433,7 @@
     }
     item.appendChild(burst);
 
-    later(() => revealSurprise(record, item, keyboard), 300);
+    later(() => revealSurprise(record, item, keyboard, isLast), 300);
     later(() => {
       item.querySelector("button").remove();
       burst.remove();
@@ -422,6 +450,8 @@
     stopEffects();
     next.classList.remove("completion-glow");
     announcement.textContent = "";
+    regularCount = 0;
+    poppedCount = 0;
     fieldScroll.scrollTop = 0;
     balloons = surprises.map(entry => ({
       ...entry,
