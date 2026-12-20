@@ -55,6 +55,14 @@
 
   <div class="menu-options">
     <img class="menu-image" src="assets/images/birthday-selection-portrait.jpg" width="941" height="1672" alt="Let the Celebration Begin! A little birthday surprise, with four things waiting just for you.">
+    <button class="menu-sound" id="menuSound" type="button" aria-label="Mute selection music" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+        <path class="menu-sound-on" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"></path>
+        <path class="menu-sound-off" d="m16 9 5 6m0-6-5 6"></path>
+      </svg>
+    </button>
+    <p class="menu-sound-status" id="menuSoundStatus" role="status" aria-live="polite"></p>
     <div class="menu-atmosphere" aria-hidden="true">
       <div class="menu-ambient"></div>
       <i class="menu-light" style="--x: 18%; --y: 2%; --delay: -2s"></i>
@@ -93,6 +101,8 @@
     <button id="openNote" class="envelope-option" type="button" aria-label="A Note"></button>
     <button id="backHome" class="home-hotspot" type="button" aria-label="Back to Homepage"></button>
   </div>
+
+  <audio id="menuAudio" src="assets/audio/option-bgm.mp3" preload="none" loop></audio>
 
 </section>
 
@@ -687,8 +697,8 @@
     <button class="back-to-menu">
       Back
     </button>
-
-    <!-- <button id="musicBtn">
+<!-- 
+    <button id="musicBtn">
       Play music
     </button> -->
 
@@ -697,8 +707,8 @@
     </button>
 
   </div>
-
-  <!-- <div class="music-status" id="musicStatus">
+<!-- 
+  <div class="music-status" id="musicStatus">
     Optional music
   </div>
 
@@ -740,6 +750,7 @@
 <script src="balloon.js"></script>
 <script src="book-gift.js"></script>
 <script src="note-player.js"></script>
+<script src="menu-audio.js"></script>
 
 </body>
 </html>
