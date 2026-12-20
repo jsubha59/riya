@@ -163,6 +163,7 @@
 .balloon-cat .w-move { transform: none; }
 .balloon-cat .w-m-normal { opacity: 0; }
 .balloon-cat .w-m-smile { opacity: 1; }
+.balloon-cat .balloon-shy-smile { opacity: 0; transition: opacity .8s ease; }
 .balloon-cat .w-head-wrap { animation: balloon-cat-head 5s ease-in-out infinite; }
 .balloon-cat .w-leg-r { animation: balloon-cat-hold 4.5s ease-in-out infinite; }
 .balloon-cat .w-leg-l { animation: balloon-cat-hello 3.2s ease-in-out .2s both; }
@@ -186,13 +187,53 @@
 .balloon-bouquet.is-delighted .balloon-cat .w-m-normal { opacity: 0; }
 .balloon-bouquet.is-delighted .balloon-cat .w-m-smile { opacity: 1; }
 .balloon-bouquet.is-delighted .balloon-cat .w-cheek { opacity: 1; }
+.balloon-bouquet.is-presenting { animation: none; }
+.balloon-bouquet.is-presenting .balloon-cat {
+  left: 55px;
+  top: 264px;
+  width: 254px;
+  height: 268px;
+  transition: left 1.2s ease-in-out, top 1.2s ease-in-out,
+    width 1.2s ease-in-out, height 1.2s ease-in-out;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-leg-l,
+.balloon-bouquet.is-presenting .balloon-cat .w-leg-r {
+  transition: none;
+}
 .balloon-bouquet.is-presenting .balloon-cat .w-leg-l {
-  animation: balloon-raise-left 1.2s ease-in-out forwards;
+  animation: balloon-cat-settle-left-paw 1.2s ease-in-out both;
 }
 .balloon-bouquet.is-presenting .balloon-cat .w-leg-r {
-  animation: balloon-raise-right 1.2s ease-in-out forwards;
+  animation: balloon-cat-settle-right-paw 1.2s ease-in-out both;
 }
-.balloon-bouquet.is-presenting .balloon-bow { opacity: 0; transition: opacity .6s ease; }
+.balloon-bouquet.is-presenting .balloon-cat .w-head-wrap {
+  animation: balloon-cat-admire-head 1.6s ease-in-out .1s both,
+    balloon-cat-gentle-nod 5s ease-in-out 1.7s infinite;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-look {
+  animation: balloon-cat-admire-look 1.6s ease-in-out .1s both;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-pupil {
+  animation: balloon-cat-admire-pupils 1.6s ease-in-out .1s both;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-glint { opacity: .8; }
+.balloon-bouquet.is-presenting .balloon-cat .w-eye {
+  animation: balloon-cat-soft-blink 5.4s ease-in-out 1.8s infinite;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-ear-l {
+  animation: balloon-cat-perk-left 1s ease-out both;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-ear-r {
+  animation: balloon-cat-perk-right 1s ease-out both;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-tail {
+  animation: balloon-cat-admire-tail 1.8s ease-in-out both,
+    balloon-cat-gentle-tail 5s ease-in-out 1.8s infinite;
+}
+.balloon-bouquet.is-presenting .balloon-cat .w-cheek { opacity: 1; }
+.balloon-bouquet.is-presenting .balloon-cat .w-m-normal { opacity: 0; }
+.balloon-bouquet.is-presenting .balloon-cat .w-m-smile { opacity: 0; }
+.balloon-bouquet.is-presenting .balloon-cat .balloon-shy-smile { opacity: 1; }
 
 .balloon-reaction-hearts {
   position: absolute;
@@ -214,6 +255,17 @@
 .balloon-reaction-hearts span:nth-child(3) { left: 12px; --heart-drift: 19px; --heart-opacity: .6; font-size: 11px; animation-duration: 3.3s; animation-delay: 1.4s; }
 .balloon-reaction-hearts span:nth-child(4) { left: -3px; --heart-drift: -11px; --heart-opacity: .75; font-size: 15px; animation-duration: 4s; animation-delay: 2.1s; }
 .balloon-reaction-hearts span:nth-child(5) { left: 8px; --heart-drift: 3px; --heart-opacity: .65; font-size: 12px; animation-duration: 3.8s; animation-delay: 2.8s; }
+.balloon-bouquet.is-presenting .balloon-reaction-hearts { left: 262px; top: 302px; }
+.balloon-bouquet.is-presenting .balloon-reaction-hearts span {
+  color: #ffadd0;
+  text-shadow: 0 0 8px rgba(255, 170, 207, .65);
+  animation-name: balloon-finale-heart-float;
+}
+.balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(1) { left: 0; --heart-drift: 35px; font-size: 17px; animation-delay: -.6s; }
+.balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(2) { left: 9px; --heart-drift: 42px; font-size: 20px; animation-delay: -1.6s; }
+.balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(3) { left: 4px; --heart-drift: 31px; font-size: 15px; animation-delay: -2.6s; }
+.balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(4) { left: -170px; --heart-drift: -35px; font-size: 19px; animation-delay: -1s; }
+.balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(5) { left: -164px; --heart-drift: -43px; font-size: 16px; animation-delay: -2.2s; }
 
 .balloon-speech {
   position: absolute;
@@ -431,47 +483,104 @@
   pointer-events: none;
   animation: balloon-reveal .6s ease-out both;
 }
+.balloon-reveal.is-bengali {
+  font: 18px/1.3 "Nirmala UI", "Noto Sans Bengali", sans-serif;
+}
 .balloon-reveal.is-heart {
   width: 112px;
   color: #ffd3e3;
-  font: 18px/1.3 "Nirmala UI", "Noto Sans Bengali", sans-serif;
   white-space: normal;
   text-shadow: 0 1px 3px #080d20, 0 0 15px rgba(255, 152, 194, .8);
   animation-duration: .9s;
 }
-.balloon-bouquet.are-words-fading { animation-play-state: paused; }
-.balloon-bouquet.are-words-fading .balloon-reveal {
-  animation: balloon-word-fade 1.2s ease-out forwards;
+.balloon-reveal.is-fading {
+  animation: balloon-word-fade .6s ease-in-out forwards;
 }
+.balloon-final-particles {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.balloon-final-particles i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffe4a0;
+  box-shadow: 0 0 9px 2px rgba(255, 218, 139, .5);
+  animation: balloon-mote 5s ease-in-out infinite;
+}
+.balloon-final-particles i:nth-child(1) { left: 12%; top: 13%; }
+.balloon-final-particles i:nth-child(2) { left: 31%; top: 5%; animation-delay: -1s; }
+.balloon-final-particles i:nth-child(3) { right: 24%; top: 8%; animation-delay: -3s; }
+.balloon-final-particles i:nth-child(4) { right: 10%; top: 25%; animation-delay: -2s; }
+.balloon-final-particles i:nth-child(5) { left: 8%; top: 39%; animation-delay: -4s; }
+.balloon-final-particles i:nth-child(6) { right: 13%; top: 48%; animation-delay: -1.5s; }
+.balloon-final-particles i:nth-child(7) { left: 28%; top: 53%; animation-delay: -3.5s; }
 .balloon-finale {
   position: absolute;
   z-index: 39;
-  top: 178px;
-  left: 91px;
+  top: 57px;
+  left: 48px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: 178px;
-  height: 140px;
-  padding: 9px 10px;
-  border: 4px solid #a87b5c;
-  border-radius: 12px;
-  color: #553b38;
-  background: linear-gradient(145deg, #fff8e9, #f3e4cf);
-  box-shadow: inset 0 0 0 1px #e1c4a4, 0 6px 15px rgba(0, 0, 0, .35);
+  width: 264px;
+  height: 212px;
+  padding: 21px 24px;
+  border: 1px solid #c9ab7f;
+  border-radius: 16px 21px 15px 20px / 20px 14px 21px 15px;
+  color: #493532;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, .75), transparent 42%),
+    radial-gradient(ellipse at 86% 89%, rgba(205, 164, 112, .16), transparent 44%),
+    repeating-linear-gradient(15deg, rgba(151, 110, 75, .025) 0 1px, transparent 1px 5px),
+    linear-gradient(145deg, #fff9eb, #f6e8d0);
+  box-shadow: inset 0 0 20px rgba(167, 127, 80, .1), 0 8px 20px rgba(0, 0, 0, .3), 0 0 23px rgba(243, 204, 129, .2);
   text-align: center;
   animation: balloon-finale-in .9s ease-out both;
 }
+.balloon-finale::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 3px double rgba(174, 137, 79, .76);
+  border-radius: 11px 15px 10px 14px / 14px 9px 15px 10px;
+  pointer-events: none;
+}
+.balloon-finale-floral {
+  position: absolute;
+  z-index: 0;
+  width: 77px;
+  height: 77px;
+  background: url("assets/images/balloon-floral-corner.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.balloon-finale-floral.is-top { top: 3px; left: 3px; }
+.balloon-finale-floral.is-bottom { right: 3px; bottom: 3px; transform: rotate(180deg); }
 .balloon-finale h2, .balloon-finale p {
+  position: relative;
+  z-index: 1;
   margin: 0;
   animation: balloon-board-message-in 1s ease-out .5s both;
 }
 .balloon-finale h2 {
-  margin-bottom: 5px;
-  color: #925c62;
-  font: 23px/1 "Parisienne", "Segoe Script", cursive;
+  color: #865258;
+  font: 28px/1.1 "Parisienne", "Segoe Script", cursive;
 }
-.balloon-finale p { font: 16px/1.05 "Cormorant Garamond", Georgia, serif; }
+.balloon-finale-heart {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  width: 76px;
+  margin: 4px 0 5px;
+  color: #b77c7f;
+  font: 10px/1 Georgia, serif;
+  background: linear-gradient(90deg, transparent, #c8a47a 25%, transparent 42%, transparent 58%, #c8a47a 75%, transparent) center / 100% 1px no-repeat;
+  animation: balloon-board-message-in 1s ease-out .5s both;
+}
+.balloon-finale p { font: 19px/1.22 "Cormorant Garamond", Georgia, serif; }
 
 .balloon-controls {
   position: relative;
@@ -537,17 +646,63 @@
   58% { transform: translate(3px, -4px); }
   82% { transform: translate(0, -2px); }
 }
-@keyframes balloon-raise-left {
-  from { transform: rotate(0) scaleY(1); }
-  to { transform: rotate(160deg) scaleY(2.4); }
+@keyframes balloon-cat-perk-left {
+  0% { transform: var(--cat-left-ear-start, none); }
+  55% { transform: rotate(-4deg); }
+  100% { transform: rotate(-2deg); }
 }
-@keyframes balloon-raise-right {
-  from { transform: rotate(-65deg) scaleY(1); }
-  to { transform: rotate(-160deg) scaleY(2.4); }
+@keyframes balloon-cat-perk-right {
+  0% { transform: var(--cat-right-ear-start, none); }
+  55% { transform: rotate(4deg); }
+  100% { transform: rotate(2deg); }
+}
+@keyframes balloon-cat-admire-head {
+  0%, 15% { transform: var(--cat-head-start, none); }
+  75%, 100% { transform: rotate(-6deg); }
+}
+@keyframes balloon-cat-gentle-nod {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: translateY(1px) rotate(-3deg); }
+}
+@keyframes balloon-cat-admire-look {
+  0%, 35% { transform: var(--cat-look-start, none); }
+  100% { transform: translateY(-2px); }
+}
+@keyframes balloon-cat-admire-pupils {
+  0%, 35% { transform: translateY(0); }
+  100% { transform: translateY(-5px); }
+}
+@keyframes balloon-cat-admire-tail {
+  0% { transform: var(--cat-tail-start, none); }
+  45% { transform: rotate(5deg); }
+  75% { transform: rotate(-2deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes balloon-cat-gentle-tail {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(5deg); }
+  70% { transform: rotate(-3deg); }
+}
+@keyframes balloon-cat-settle-left-paw {
+  from { transform: var(--cat-left-paw-start, none); }
+  to { transform: rotate(0); }
+}
+@keyframes balloon-cat-settle-right-paw {
+  from { transform: var(--cat-right-paw-start, none); }
+  to { transform: rotate(0); }
+}
+@keyframes balloon-cat-soft-blink {
+  0%, 27%, 31%, 72%, 76%, 100% { transform: scaleY(1); }
+  29%, 74% { transform: scaleY(.1); }
 }
 @keyframes balloon-reaction-heart {
   0% { opacity: 0; transform: translate(0, 0) scale(.8); }
   20% { opacity: var(--heart-opacity); }
+  100% { opacity: 0; transform: translate(var(--heart-drift), -64px) scale(1.05); }
+}
+@keyframes balloon-finale-heart-float {
+  0% { opacity: 0; transform: translate(0, 0) scale(.8); }
+  15%, 65% { opacity: .95; }
   100% { opacity: 0; transform: translate(var(--heart-drift), -64px) scale(1.05); }
 }
 @keyframes balloon-cat-ear {
@@ -588,8 +743,8 @@
   to { opacity: 0; }
 }
 @keyframes balloon-finale-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
 }
 @keyframes balloon-board-message-in {
   from { opacity: 0; }
@@ -623,15 +778,42 @@
   .balloon-bouquet.is-observing .balloon-cat .w-look,
   .balloon-bouquet.is-presenting .balloon-cat .w-leg-l,
   .balloon-bouquet.is-presenting .balloon-cat .w-leg-r,
-  .balloon-reaction-hearts span, .balloon-finale, .balloon-finale h2, .balloon-finale p,
-  .balloon-bouquet.are-words-fading .balloon-reveal,
+  .balloon-bouquet.is-presenting .balloon-cat .w-head-wrap,
+  .balloon-bouquet.is-presenting .balloon-cat .w-look,
+  .balloon-bouquet.is-presenting .balloon-cat .w-eye,
+  .balloon-bouquet.is-presenting .balloon-cat .w-pupil,
+  .balloon-bouquet.is-presenting .balloon-cat .w-ear-l,
+  .balloon-bouquet.is-presenting .balloon-cat .w-ear-r,
+  .balloon-bouquet.is-presenting .balloon-cat .w-tail,
+  .balloon-reaction-hearts span, .balloon-bouquet.is-presenting .balloon-reaction-hearts span,
+  .balloon-finale, .balloon-finale h2, .balloon-finale p, .balloon-finale-heart,
+  .balloon-final-particles i, .balloon-bouquet.is-presenting .balloon-cat,
+  .balloon-reveal.is-fading,
   .balloon-speech span,
   .balloon-item.is-popping .balloon-float, .balloon-burst i,
   .balloon-reveal { animation: none; }
   .balloon-cat .w-leg-r { transform: rotate(-65deg); }
-  .balloon-bouquet.is-presenting .balloon-cat .w-leg-l { transform: rotate(160deg) scaleY(2.4); }
-  .balloon-bouquet.is-presenting .balloon-cat .w-leg-r { transform: rotate(-160deg) scaleY(2.4); }
-  .balloon-cat .w-m, .balloon-cat .w-cheek { transition: none; }
+  .balloon-bouquet.is-presenting .balloon-cat { transition: none; }
+  .balloon-bouquet.is-presenting .balloon-cat .w-leg-l,
+  .balloon-bouquet.is-presenting .balloon-cat .w-leg-r { transform: none; }
+  .balloon-bouquet.is-presenting .balloon-cat .w-head-wrap,
+  .balloon-bouquet.is-presenting .balloon-cat .w-look,
+  .balloon-bouquet.is-presenting .balloon-cat .w-pupil,
+  .balloon-bouquet.is-presenting .balloon-cat .w-ear-l,
+  .balloon-bouquet.is-presenting .balloon-cat .w-ear-r { transition: none; }
+  .balloon-bouquet.is-presenting .balloon-cat .w-head-wrap { transform: rotate(-6deg); }
+  .balloon-bouquet.is-presenting .balloon-cat .w-look { transform: translateY(-2px); }
+  .balloon-bouquet.is-presenting .balloon-cat .w-pupil { transform: translateY(-5px); }
+  .balloon-bouquet.is-presenting .balloon-cat .w-ear-l { transform: rotate(-2deg); }
+  .balloon-bouquet.is-presenting .balloon-cat .w-ear-r { transform: rotate(2deg); }
+  .balloon-bouquet.is-presenting .balloon-cat .w-tail { transform: none; }
+  .balloon-bouquet.is-presenting .balloon-reaction-hearts span { opacity: .8; }
+  .balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(1) { left: 8px; top: -12px; }
+  .balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(2) { left: 22px; top: -30px; }
+  .balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(3) { display: none; }
+  .balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(4) { left: -171px; top: -14px; }
+  .balloon-bouquet.is-presenting .balloon-reaction-hearts span:nth-child(5) { left: -184px; top: -32px; }
+  .balloon-cat .w-m, .balloon-cat .w-cheek, .balloon-cat .balloon-shy-smile { transition: none; }
   .balloon-speech { transition: none; }
   .balloon-strings path.is-popping { opacity: 0; }
   .balloon-shooting-star, .balloon-item.is-popping .balloon-float, .balloon-burst { opacity: 0; }
