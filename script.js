@@ -11,8 +11,6 @@ const stage = $("stage");
 const canvas = $("art");
 const ctx = canvas.getContext("2d");
 
-const typed = $("typed");
-
 const audio = $("audio");
 
 
@@ -22,7 +20,6 @@ const audio = $("audio");
 
 const CONFIG = {
 
-  typingSpeed: 38,
   threshold: 8
 
 };
@@ -35,83 +32,7 @@ const CONFIG = {
 const img = new Image();
 let hasImage = false;
 let started = false;
-let setIndex = 0;
-let typingTimer = null;
 let musicPlaying = false;
-
-
-/* ==========================================
-   MESSAGE SEQUENCES
-========================================== */
-
-const messageSets = [
-
-  [
-
-    "Hii Riya...", 
-    
-    "",
-    
-    "Many, many happy returns of the day! ❤️",
-
-    "Keep smiling, keep growing, and keep seeing the world in your own beautiful way.",
-
-    "I hope you never lose your true self while trying to fit into this world. You, with all that you are, are truly beautiful and admirable.",
-
-    "Your excitement about the smallest things, the way your eyes light up and your face glows whenever something makes you genuinely happy, the way even the smallest things can make you sad, the innocence you carry, and that inner child who is so lively, curious and outgoing in her own way — all of it is beautiful.",
-
-    "And equally beautiful is the mature woman in you, who observes life from different perspectives and has her own way of looking at the world.",
-
-    "I wish you good health, professional success, personal growth, genuine happiness, and the right people in life who embrace and celebrate every part of who you are.",
-
-    "Above all, I wish you peace of mind.",
-
-    "Stay curious, stay kind, stay a little childish, and most importantly, stay YOU.",
-
-    "And yes, stay the প্রাণবন্ত মেয়ে you are... 🙂",
-
-    "Take care 🙂"
-
-  ],
-
-
-  [
-
-    "I don't really know how to explain it.",
-
-    "",
-
-    "But there are people...",
-
-    "who somehow make ordinary days",
-
-    "feel a little different.",
-
-    "",
-
-    "And you happen to be one of them."
-
-  ],
-
-
-  [
-
-    "No grand gesture.",
-
-    "No expectations.",
-
-    "",
-
-    "Just a little something",
-
-    "made with thought,",
-
-    "and a smile."
-
-  ]
-
-];
-
 
 /* PORTRAIT ENGINE */
 
@@ -717,71 +638,6 @@ canvas.addEventListener("pointerleave", () => {
 });
 
 /* ==========================================
-   TYPING ANIMATION
-========================================== */
-
-function typeSet(index) {
-
-  clearTimeout(typingTimer);
-
-  typed.textContent = "";
-
-  const lines = messageSets[index];
-
-  let lineIndex = 0;
-  let charIndex = 0;
-
-
-  function typeNext() {
-
-    if (lineIndex >= lines.length) {
-      return;
-    }
-
-    const currentLine = lines[lineIndex];
-
-
-    if (charIndex < currentLine.length) {
-
-      typed.textContent +=
-        currentLine.charAt(charIndex);
-
-      charIndex++;
-
-      typingTimer = setTimeout(
-        typeNext,
-        CONFIG.typingSpeed
-      );
-
-
-    } else {
-
-      typed.textContent += "\n";
-
-      lineIndex++;
-      charIndex = 0;
-
-      typingTimer = setTimeout(
-        typeNext,
-        currentLine === "" ? 180 : 420
-      );
-
-    }
-
-    const cursorBottom = document.querySelector("#message .cursor").getBoundingClientRect().bottom;
-    const viewportBottom = window.innerHeight - 24;
-    if (cursorBottom > viewportBottom) {
-      window.scrollBy(0, cursorBottom - viewportBottom);
-    }
-
-  }
-
-  typeNext();
-
-}
-
-
-/* ==========================================
    BEGIN EXPERIENCE
 ========================================== */
 
@@ -981,9 +837,7 @@ $("smallGift").addEventListener("click", () => {
 $("openNote").addEventListener("click", () => {
   $("menu").hidden = true;
   $("noteView").hidden = false;
-  setIndex = 0;
-  $("next").textContent = "A LITTLE MORE";
-  typeSet(setIndex);
+  $("noteView").scrollTop = 0;
 });
 
 $("backHome").addEventListener("click", () => {
@@ -1000,8 +854,6 @@ function leaveGiftOrNote() {
   cancelScheduledFrame();
   clearTimeout(resizeTimer);
   document.body.classList.remove("portrait-complete");
-  clearTimeout(typingTimer);
-  typed.textContent = "";
   stage.style.display = "none";
   $("noteView").hidden = true;
   $("menu").hidden = false;
@@ -1014,28 +866,6 @@ document.querySelectorAll(".back-to-menu").forEach(button => {
 $("giftNext").addEventListener("click", () => {
   leaveGiftOrNote();
   openExperience("openNote");
-});
-
-
-/* ==========================================
-   NEXT MESSAGE
-========================================== */
-
-$("next").addEventListener("click", () => {
-
-  setIndex++;
-
-  if (setIndex >= messageSets.length) {
-    setIndex = 0;
-  }
-
-  typeSet(setIndex);
-
-  $("next").textContent =
-    setIndex === messageSets.length - 1
-      ? "READ AGAIN"
-      : "A LITTLE MORE";
-
 });
 
 
