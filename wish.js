@@ -53,8 +53,8 @@
   const BLOW_DURATION = 1700;
   const EXCITED_DURATION = 800;
   const PREPARE_DURATION = 1700;
-  // Three 1s dance cycles in wish.css plus a short rest.
-  const DANCE_DURATION = 3400;
+  // Four 1s dance cycles in wish.css plus a short rest.
+  const DANCE_DURATION = 4400;
 
   const REACTIONS = [
     { className: "react-curious", text: "Hmm? What's up?" },
