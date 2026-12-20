@@ -670,7 +670,7 @@ main:has(.menu:not([hidden])) {
   font-size: 10px;
   letter-spacing: 3px;
   color: #555;
-  margin-top: 12px;
+  margin: 12px 0;
 }
 
 /* BOOK GIFT */
