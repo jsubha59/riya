@@ -116,10 +116,21 @@
     <div class="balloon-motes"><i></i><i></i><i></i><i></i></div>
   </div>
   <header class="balloon-header">
-    <h1 id="balloonHeading">Little things that make you, YOU</h1>
+    <div class="balloon-heading-row">
+      <h1 id="balloonHeading">Little things that make you, YOU</h1>
+      <button class="balloon-sound" id="balloonSound" type="button" aria-label="Mute balloon background music" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+          <path class="balloon-sound-on" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"></path>
+          <path class="balloon-sound-off" d="m16 9 5 6m0-6-5 6"></path>
+        </svg>
+      </button>
+    </div>
     <p class="balloon-progress" id="balloonProgress">Some words, a few surprises, and a little reminder of how wonderfully you are you.
  </p>
+    <p class="balloon-sound-status" id="balloonSoundStatus" role="status" aria-live="polite"></p>
   </header>
+  <audio id="balloonAudio" src="assets/audio/balloon-bgm.mp3" preload="none" loop></audio>
   <div class="balloon-field-scroll" id="balloonFieldScroll" aria-label="Balloon bouquet">
     <div class="balloon-frame" id="balloonFrame">
       <div class="balloon-field" id="balloonField"></div>
