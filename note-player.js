@@ -6,6 +6,10 @@
   const current = document.getElementById("noteMusicCurrent");
   const duration = document.getElementById("noteMusicDuration");
   const status = document.getElementById("noteMusicStatus");
+  const startingTime = 3 * 60 + 31;
+  let useStartingTime = true;
+
+  audio.volume = 0.3;
 
   function formatTime(seconds) {
     const whole = Math.floor(seconds);
@@ -35,6 +39,11 @@
     }
     status.textContent = "";
     try {
+      if (useStartingTime) {
+        audio.currentTime = startingTime;
+        useStartingTime = false;
+        updateProgress();
+      }
       await audio.play();
     } catch (error) {
       if (error.name === "AbortError" && note.hidden) return;
@@ -46,6 +55,7 @@
   seek.addEventListener("input", () => {
     if (!seek.disabled) {
       audio.currentTime = Number(seek.value);
+      useStartingTime = false;
       updateProgress();
     }
   });
@@ -65,10 +75,12 @@
   });
 
   new MutationObserver(() => {
-    if (note.hidden) audio.pause();
+    if (note.hidden) {
+      audio.pause();
+      useStartingTime = true;
+    }
   }).observe(note, { attributes: true, attributeFilter: ["hidden"] });
   window.addEventListener("pagehide", () => audio.pause());
   updateProgress();
   updatePlayback();
 })();
-
