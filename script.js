@@ -828,11 +828,82 @@ function playGiftIntro() {
   showSlide(0);
 }
 
+const giftMusic = $("giftAudio");
+const giftSound = $("giftSound");
+const giftSoundStatus = $("giftSoundStatus");
+let giftMusicAttempt = 0;
+let giftMusicFailed = false;
+let giftPageActive = true;
+
+function updateGiftSound() {
+  giftSound.setAttribute("aria-pressed", String(giftMusic.muted));
+  giftSound.setAttribute("aria-label", giftMusic.muted ? "Unmute gift background music"
+    : giftMusicFailed ? "Play gift background music" : "Mute gift background music");
+}
+
+async function startGiftMusic() {
+  if (!started || !giftPageActive) return;
+  const attempt = ++giftMusicAttempt;
+  try {
+    await giftMusic.play();
+    if (!started || !giftPageActive) {
+      giftMusic.pause();
+    } else if (attempt === giftMusicAttempt) {
+      giftMusicFailed = false;
+      giftSoundStatus.textContent = "";
+      updateGiftSound();
+    }
+  } catch (error) {
+    if (attempt !== giftMusicAttempt || !started || !giftPageActive) return;
+    giftMusicFailed = true;
+    giftSoundStatus.textContent = error.name === "NotAllowedError"
+      ? "Tap the speaker to play music."
+      : "Music could not play. Tap the speaker to retry.";
+    updateGiftSound();
+    console.error("Could not play gift background music:", error);
+  }
+}
+
+function stopGiftMusic() {
+  giftMusicAttempt++;
+  giftMusic.pause();
+}
+
+giftSound.addEventListener("click", () => {
+  if (giftMusicFailed && !giftMusic.muted) {
+    if (giftMusic.error) giftMusic.load();
+    startGiftMusic();
+    return;
+  }
+  giftMusic.muted = !giftMusic.muted;
+  updateGiftSound();
+  if (giftMusic.paused) startGiftMusic();
+});
+
+giftMusic.addEventListener("error", () => {
+  if (!started || !giftPageActive) return;
+  giftMusicFailed = true;
+  giftSoundStatus.textContent = "Music could not load. Tap the speaker to retry.";
+  updateGiftSound();
+  console.error("Could not load gift background music:", giftMusic.error);
+});
+
+window.addEventListener("pagehide", () => {
+  giftPageActive = false;
+  stopGiftMusic();
+});
+window.addEventListener("pageshow", () => {
+  giftPageActive = true;
+  if (started && giftMusic.paused) startGiftMusic();
+});
+
 $("smallGift").addEventListener("click", () => {
   $("giftNext").classList.remove("completion-glow");
+  document.body.classList.remove("portrait-complete");
   $("menu").hidden = true;
   stage.style.display = "flex";
   started = true;
+  startGiftMusic();
   portraitAnimationStarted = false;
   playGiftIntro();
 });
@@ -859,6 +930,7 @@ function leaveGiftOrNote() {
   $("noteView").querySelector(".back-to-menu").classList.remove("completion-glow");
   $("giftNext").classList.remove("completion-glow");
   started = false;
+  stopGiftMusic();
   stopGiftIntro();
   preparationId++;
   preparing = false;
@@ -888,6 +960,7 @@ $("giftNext").addEventListener("click", () => {
 $("restart").addEventListener("click", async () => {
 
   $("giftNext").classList.remove("completion-glow");
+  document.body.classList.remove("portrait-complete");
   const restartingIntro = giftIntroActive;
   stopGiftIntro();
   if (restartingIntro) {
