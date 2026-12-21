@@ -12,6 +12,9 @@
   const restart = byId("balloonRestart");
   const back = byId("balloonBack");
   const next = byId("balloonNext");
+  const music = byId("balloonAudio");
+  const sound = byId("balloonSound");
+  const soundStatus = byId("balloonSoundStatus");
 
   const compliments = ["Kind", "Softy", "সুন্দরী", "Whimsical", "Soulful", "Inspiring"];
   const surprises = [
@@ -37,6 +40,73 @@
   let poppedCount = 0;
   let fadeTarget = null;
   let fadeListener = null;
+  let musicAttempt = 0;
+  let musicFailed = false;
+  let pageActive = true;
+
+  music.volume = 0.5;
+
+  function updateSound() {
+    sound.setAttribute("aria-pressed", String(music.muted));
+    sound.setAttribute("aria-label", music.muted ? "Unmute balloon background music"
+      : musicFailed ? "Play balloon background music" : "Mute balloon background music");
+  }
+
+  async function startMusic() {
+    if (!active || !pageActive) return;
+    const attempt = ++musicAttempt;
+    try {
+      await music.play();
+      if (!active || !pageActive) {
+        music.pause();
+      } else if (attempt === musicAttempt) {
+        musicFailed = false;
+        soundStatus.textContent = "";
+        updateSound();
+      }
+    } catch (error) {
+      if (attempt !== musicAttempt || !active || !pageActive) return;
+      musicFailed = true;
+      soundStatus.textContent = error.name === "NotAllowedError"
+        ? "Tap the speaker to play music."
+        : "Music could not play. Tap the speaker to retry.";
+      updateSound();
+      console.error("Could not play balloon background music:", error);
+    }
+  }
+
+  function stopMusic() {
+    musicAttempt++;
+    music.pause();
+  }
+
+  sound.addEventListener("click", () => {
+    if (musicFailed && !music.muted) {
+      if (music.error) music.load();
+      startMusic();
+      return;
+    }
+    music.muted = !music.muted;
+    updateSound();
+    if (music.paused) startMusic();
+  });
+
+  music.addEventListener("error", () => {
+    if (!active || !pageActive) return;
+    musicFailed = true;
+    soundStatus.textContent = "Music could not load. Tap the speaker to retry.";
+    updateSound();
+    console.error("Could not load balloon background music:", music.error);
+  });
+
+  window.addEventListener("pagehide", () => {
+    pageActive = false;
+    stopMusic();
+  });
+  window.addEventListener("pageshow", () => {
+    pageActive = true;
+    if (active && music.paused) startMusic();
+  });
 
   function startTimer(timer) {
     timer.started = performance.now();
@@ -293,6 +363,8 @@
     words.textContent = record.text;
     words.tabIndex = -1;
     const size = Number(item.style.getPropertyValue("--size"));
+    const itemLeft = parseFloat(item.style.left);
+    words.style.left = (Math.max(64, Math.min(296, itemLeft + 36)) - itemLeft) + "px";
     words.style.top = (record.heart ? 76 - 36 * size : 75 - 35.5 * size) + "px";
     item.appendChild(words);
     announcement.textContent = record.text;
@@ -413,14 +485,14 @@
     const burst = document.createElement("span");
     burst.className = "balloon-burst";
     burst.setAttribute("aria-hidden", "true");
-    const count = record.heart ? 24 : 12;
+    const count = record.heart ? 36 : 22;
     for (let i = 0; i < count; i++) {
       const particle = document.createElement("i");
       const angle = 2 * Math.PI * i / count;
-      const distance = 42 + (i % 3) * 8;
-      const x = record.heart ? 4 * 16 * Math.pow(Math.sin(angle), 3) : Math.cos(angle) * distance;
+      const distance = 58 + (i % 4) * 9;
+      const x = record.heart ? 4.7 * 16 * Math.pow(Math.sin(angle), 3) : Math.cos(angle) * distance;
       const y = record.heart
-        ? -4 * (13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle))
+        ? -4.7 * (13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle))
         : Math.sin(angle) * distance;
       particle.style.setProperty("--x", x + "px");
       particle.style.setProperty("--y", y + "px");
@@ -479,6 +551,7 @@
 
   function leave() {
     active = false;
+    stopMusic();
     stopEffects();
     next.classList.remove("completion-glow");
     if (observer) observer.disconnect();
@@ -504,6 +577,7 @@
     active = true;
     menu.hidden = true;
     view.hidden = false;
+    startMusic();
     reset();
     field.addEventListener("click", onFieldClick);
     restart.addEventListener("click", reset);
