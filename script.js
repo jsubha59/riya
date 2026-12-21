@@ -798,8 +798,8 @@ function playGiftIntro() {
   }
   text.style.color = `rgb(${pixels[brightest]}, ${pixels[brightest + 1]}, ${pixels[brightest + 2]})`;
   const slides = [
-    { text: "A name is sometimes more than just a name.", duration: 6500 },
-    { text: "13,000 little pieces of a name, coming together to form a beautiful soul.", duration: 10000 }
+    { text: "Sometimes, a name carries a story of its own.", duration: 6500 },
+    { text: "13,000 little pieces of your name, coming together to form a beautiful soul.", duration: 10000 }
   ];
   giftIntroActive = true;
   $("art").hidden = true;
