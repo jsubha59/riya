@@ -9,7 +9,7 @@
   const startingTime = 3 * 60 + 31;
   let useStartingTime = true;
 
-  audio.volume = 0.2;
+  audio.volume = 0.15;
 
   function formatTime(seconds) {
     const whole = Math.floor(seconds);
