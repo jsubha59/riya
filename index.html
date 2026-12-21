@@ -678,9 +678,18 @@
 
 <section id="stage">
 
-  <div class="eyebrow">
-    A THOUGHT, MADE OF PIXELS
+  <div class="eyebrow gift-heading">
+    <span>A THOUGHT, MADE OF PIXELS</span>
+    <button class="gift-sound" id="giftSound" type="button" aria-label="Mute gift background music" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+        <path class="gift-sound-on" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"></path>
+        <path class="gift-sound-off" d="m16 9 5 6m0-6-5 6"></path>
+      </svg>
+    </button>
   </div>
+  <p class="gift-sound-status" id="giftSoundStatus" role="status" aria-live="polite"></p>
+  <audio id="giftAudio" src="assets/audio/gift-bgm.mp3" preload="none" loop></audio>
 
   <div id="canvasWrap">
 
